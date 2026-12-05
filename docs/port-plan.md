@@ -2,13 +2,13 @@
 
 ## 定位与当前基线
 
-本包是独立headless SDK，负责错误/慢SQL采集、过滤脱敏、聚合缓冲、确认同步、运维、自检、迁移与MCP。Goravel适配在边界，命令与工作台消费同一公开能力；Monitor不导入Host或scaffold，Host可单独采用。PHP参考基线仍为moo-monitor-laravel `28d424e`，原始fixture及其源SHA不因后续实现而重写。
+本包是独立headless SDK，负责错误/慢SQL采集、过滤脱敏、聚合缓冲、确认同步、运维、自检、迁移与MCP。Laravel Go适配在边界，命令与工作台消费同一公开能力；Monitor不导入Host或scaffold，Host可单独采用。PHP参考基线仍为moo-monitor-laravel `28d424e`，原始fixture及其源SHA不因后续实现而重写。
 
-当前module最低Go1.26.0，锁定Goravel framework/gin1.18.0、GORM1.31.2；具体driver版本以[go.mod](../go.mod)为准。15个包的本地全量race、Host真实消费、独占PostgreSQL17.10两路径及受控浏览器验证见[全盘矩阵](../../go-moo-engine-skeleton/docs/plans/full-business-verification.md)。本地fake Cloud、sqlmock和私有PG各自证明的层次不同，不能合并成所有外部服务均已验证。固定Go1.26.8 app/MCP构建仅证明[报告固定SHA](contracts/fixtures/release-reproducibility-final-go126.json)，不把后续源码或文档HEAD倒写进旧报告。
+当前module最低Go1.26.0，锁定Laravel Go framework/gin1.18.0、GORM1.31.2；具体driver版本以[go.mod](../go.mod)为准。15个包的本地全量race、Host真实消费、独占PostgreSQL17.10两路径及受控浏览器验证见[全盘矩阵](../../go-moo-engine-skeleton/docs/plans/full-business-verification.md)。本地fake Cloud、sqlmock和私有PG各自证明的层次不同，不能合并成所有外部服务均已验证。固定Go1.26.8 app/MCP构建仅证明[报告固定SHA](contracts/fixtures/release-reproducibility-final-go126.json)，不把后续源码或文档HEAD倒写进旧报告。
 
 本文件描述产品范围、当前契约与验证边界；剩余动作以[执行队列](execution-queue.md)和根 TODOS 为准。历史课程记录由 skeleton 保存，不作为当前待办或授权依据。
 
-用户确认的全业务复刻目标不变：功能、规则、输入输出、持久化与协议逐项对照，内部按Go/Goravel适配。平台差异保留缺口和替代方案，任何取消或实质收缩仍须用户明确决定；不能因本地测试完成自行删项。原PHP入口与行为线索见[源码清单](php-surface-inventory.md)及[PHP Cloud契约](../../moo-monitor-laravel/docs/cloud-api-contract.md)。PHP已知坏记录/容量/回执问题是验证线索，不作为必须照搬的缺陷。
+用户确认的全业务复刻目标不变：功能、规则、输入输出、持久化与协议逐项对照，内部按Go/Laravel Go适配。平台差异保留缺口和替代方案，任何取消或实质收缩仍须用户明确决定；不能因本地测试完成自行删项。原PHP入口与行为线索见[源码清单](php-surface-inventory.md)及[PHP Cloud契约](../../moo-monitor-laravel/docs/cloud-api-contract.md)。PHP已知坏记录/容量/回执问题是验证线索，不作为必须照搬的缺陷。
 
 ## 当前能力与明确边界
 
@@ -38,7 +38,7 @@
 
 Host MonitorServiceProvider先按配置构造本地Runtime，日志stack保原native sink；HTTP只加原中间件，Collector不自建网络任务。Slow只观察业务原实例，DB_PRELOAD_CONNECTIONS是独立业务预热，不能因监控启用而额外造池。框架原Schema/Seeder/默认连接生命周期仍可能初始化默认DB，不能宣称整个Host零连接。
 
-已知Host shutdown顺序先停业务HTTP/queue/schedule等，再WorkBench自有reader、CloudPushOwner，最后Monitor Buffer/Source/Crash；优先级属于当前已知owners，不扩为任意第三方契约。Goravel HTTP包装对象不跨后台I/O保存；HTTP调用者取原生ctx.Context()，其中values仅浅复制，可变数据及资源生命周期仍由调用方负责。
+已知Host shutdown顺序先停业务HTTP/queue/schedule等，再WorkBench自有reader、CloudPushOwner，最后Monitor Buffer/Source/Crash；优先级属于当前已知owners，不扩为任意第三方契约。Laravel Go HTTP包装对象不跨后台I/O保存；HTTP调用者取原生ctx.Context()，其中values仅浅复制，可变数据及资源生命周期仍由调用方负责。
 
 Cloud `NewPusher` 的类型flags控制传输，不禁止本地读。健康disabled源继续支持Stats/Preview；disabled初始化失败只在明确读取该type时给initialization_failed/Unknown，不能阻断另一健康推送；enabled源失败仍fatal。Host combined reader失败时只为Status/Preview保分类型fallback，Prune仍需原combined成功并保写门禁，GET不重建/恢复。见[故障隔离](plans/cloud-source-initialization-isolation.md)。
 
@@ -55,7 +55,7 @@ Cloud `NewPusher` 的类型flags控制传输，不禁止本地读。健康disabl
 
 Go心跳发送sdk=moo-monitor-go和可选go_version/goravel_version；Cloud HeartbeatController仅对该SDK接收这些受限字段，IntegrationHealthAdvisor分Go/PHP/unknown，接入视图显示对应平台且development不套PHP最低版本。2026-11-02 21:24用户部署后的真实页面、heartbeat和runtime/slow逐项saved已记录在[Host接入证据](../../go-moo-engine-skeleton/docs/integration/cloud-connection.md)；14:59旧UI观察原样保留，不再把心跳兼容写成“本轮只记录不改Cloud”。
 
-**每条runtime的Go/Goravel版本已贯通（代码，待部署迁移）。** SDK发送Record.context.go/goravel；Cloud Intake写入独立go_version/goravel_version，Runtime模型、读回接口、AI Markdown与详情页按平台展示；历史PHP字段不被覆盖。迁移`2026_11_03_000001_add_go_versions_to_runtimes`须在目标环境执行后才对生产记录生效。四层证据与测试见[兼容方案](plans/cloud-go-compatibility.md)。
+**每条runtime的Go/Laravel Go版本已贯通（代码，待部署迁移）。** SDK发送Record.context.go/goravel；Cloud Intake写入独立go_version/goravel_version，Runtime模型、读回接口、AI Markdown与详情页按平台展示；历史PHP字段不被覆盖。迁移`2026_11_03_000001_add_go_versions_to_runtimes`须在目标环境执行后才对生产记录生效。四层证据与测试见[兼容方案](plans/cloud-go-compatibility.md)。
 
 七个MCP工具为list_open_runtimes/get_runtime/resolve_runtime/list_open_todos/get_todo/get_todo_image/update_todo_status。intake、summary/discard、mcp ability不能相互替代；当前真实健康证据只覆盖获准心跳与两类saved，不替其它字段、resolve/discard/summary/MCP权限或所有生产部署验收。
 
