@@ -15,7 +15,7 @@ var ErrEmpty = errors.New("crash output contains no diagnostic")
 var ErrChanged = errors.New("crash output changed after preparation")
 
 type DiagnosticConfig struct {
-	Env, Project, GoVersion, GoravelVersion string
+	Env, Project, GoVersion, LaravelVersion string
 	MaxReceipts                             int
 }
 
@@ -32,7 +32,7 @@ type Prepared struct {
 func (p *Prepared) ArtifactID() string { return p.identity.ArtifactID }
 func (p *Prepared) RawDigest() string  { return p.identity.RawDigest }
 func (m *Manager) Prepare(ctx context.Context, id string, cfg DiagnosticConfig, at time.Time) (*Prepared, error) {
-	if !utf8.ValidString(cfg.Env) || !utf8.ValidString(cfg.Project) || !utf8.ValidString(cfg.GoVersion) || !utf8.ValidString(cfg.GoravelVersion) || cfg.Project == "" || at.Year() < 1 || at.Year() > 9999 || cfg.MaxReceipts < 0 || cfg.MaxReceipts > 100000 {
+	if !utf8.ValidString(cfg.Env) || !utf8.ValidString(cfg.Project) || !utf8.ValidString(cfg.GoVersion) || !utf8.ValidString(cfg.LaravelVersion) || cfg.Project == "" || at.Year() < 1 || at.Year() > 9999 || cfg.MaxReceipts < 0 || cfg.MaxReceipts > 100000 {
 		return nil, ErrConfig
 	}
 	report, err := m.Inspect(ctx, id)
@@ -45,7 +45,7 @@ func (m *Manager) Prepare(ctx context.Context, id string, cfg DiagnosticConfig, 
 	if cfg.GoVersion == "" {
 		cfg.GoVersion = runtime.Version()
 	}
-	snapshot := records.Snapshot{Request: records.Request{Method: "CLI"}, Context: records.GoContext{Env: cfg.Env, Project: cfg.Project, Go: cfg.GoVersion, Goravel: cfg.GoravelVersion}, Trace: records.Trace{Full: report.MaskedText}}
+	snapshot := records.Snapshot{Request: records.Request{Method: "CLI"}, Context: records.GoContext{Env: cfg.Env, Project: cfg.Project, Go: cfg.GoVersion, LaravelGo: cfg.LaravelVersion}, Trace: records.Trace{Full: report.MaskedText}}
 	return &Prepared{manager: m, identity: buffer.DiagnosticIdentity{ArtifactID: id, RawDigest: report.Digest}, snapshot: snapshot, at: at, maxReceipts: cfg.MaxReceipts}, nil
 }
 

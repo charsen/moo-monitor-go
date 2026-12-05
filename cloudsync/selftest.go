@@ -31,7 +31,7 @@ type HealthClient interface {
 type SelfTestConfig struct {
 	RuntimeResolver         RuntimeResolver
 	Meta                    HeartbeatMeta
-	Project, GoravelVersion string
+	Project, LaravelVersion string
 	Clock                   func() time.Time
 }
 type SelfTestStep struct {
@@ -42,7 +42,7 @@ type SelfTestResult struct {
 	Resolution                SelfTestResolution
 	Heartbeat                 bool
 	Runtime, SlowSQL          SelfTestStep
-	GoVersion, GoravelVersion string
+	GoVersion, LaravelVersion string
 }
 type SelfTest struct {
 	client  HealthClient
@@ -52,7 +52,7 @@ type SelfTest struct {
 }
 
 func NewSelfTest(client HealthClient, config SelfTestConfig) (*SelfTest, error) {
-	if client == nil || !validWireString(config.Project) || !validWireString(config.GoravelVersion) || !validWireString(config.Meta.AppEnv) || !validWireString(config.Meta.AppName) || !validWireString(config.Meta.SDKVersion) {
+	if client == nil || !validWireString(config.Project) || !validWireString(config.LaravelVersion) || !validWireString(config.Meta.AppEnv) || !validWireString(config.Meta.AppName) || !validWireString(config.Meta.SDKVersion) {
 		return nil, ErrSelfTestConfig
 	}
 	if config.Clock == nil {
@@ -77,7 +77,7 @@ func (s *SelfTest) Run(ctx context.Context, kind SelfTestType) (SelfTestResult, 
 // RunWithOptions keeps storage confirmation primary. Optional resolution is best-effort
 // and is reported independently; it never turns a saved record into a failed intake.
 func (s *SelfTest) RunWithOptions(ctx context.Context, kind SelfTestType, options SelfTestOptions) (SelfTestResult, error) {
-	result := SelfTestResult{GoVersion: runtime.Version(), GoravelVersion: s.config.GoravelVersion}
+	result := SelfTestResult{GoVersion: runtime.Version(), LaravelVersion: s.config.LaravelVersion}
 	result.Resolution.Applicable = kind == SelfTestBoth || kind == SelfTestRuntimes
 	result.Resolution.Outcome = "not_requested"
 	if options.ResolveRuntime {
@@ -102,7 +102,7 @@ func (s *SelfTest) RunWithOptions(ctx context.Context, kind SelfTestType, option
 	failed := false
 	if kind == SelfTestBoth || kind == SelfTestRuntimes {
 		result.Runtime.Attempted = true
-		record, err := s.runtime.Build(records.Snapshot{Exception: records.Exception{Class: "moo-monitor-go/SelfTestError", Message: "moo-monitor connectivity self-test; safe to ignore", File: "moo-monitor/self-test"}, Context: records.GoContext{Env: s.config.Meta.AppEnv, Project: s.config.Project, Go: runtime.Version(), Goravel: s.config.GoravelVersion}, Source: "self_test", Meta: map[string]any{"updated_at": stamp}}, now)
+		record, err := s.runtime.Build(records.Snapshot{Exception: records.Exception{Class: "moo-monitor-go/SelfTestError", Message: "moo-monitor connectivity self-test; safe to ignore", File: "moo-monitor/self-test"}, Context: records.GoContext{Env: s.config.Meta.AppEnv, Project: s.config.Project, Go: runtime.Version(), LaravelGo: s.config.LaravelVersion}, Source: "self_test", Meta: map[string]any{"updated_at": stamp}}, now)
 		if err != nil {
 			result.Runtime.Outcome = "invalid_record"
 			failed = true

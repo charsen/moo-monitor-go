@@ -157,7 +157,7 @@ func validateTypedNode(node *yaml.Node, target reflect.Type, path string) error 
 			if !ok {
 				return invalid()
 			}
-			if path == "context" && (name == "go" || name == "goravel") {
+			if path == "context" && (name == "go") {
 				return invalid()
 			}
 			child := name
@@ -172,7 +172,7 @@ func validateTypedNode(node *yaml.Node, target reflect.Type, path string) error 
 			if strings.Contains(field.Tag.Get("yaml"), "omitempty") {
 				continue
 			}
-			if path == "context" && (name == "go" || name == "goravel") {
+			if path == "context" && (name == "go") {
 				continue
 			}
 			if values[name] == nil {

@@ -15,7 +15,7 @@ func TestConvertPHPFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if runtime.Hash != "3e4258636dd8" || runtime.Count != 1 || runtime.Daily.Count != 1 || runtime.Status != "open" || runtime.Context.Go != "" || runtime.Context.Goravel != "" || runtime.Context.PHP == nil || *runtime.Context.PHP == "" || runtime.Context.Laravel == nil {
+	if runtime.Hash != "3e4258636dd8" || runtime.Count != 1 || runtime.Daily.Count != 1 || runtime.Status != "open" || runtime.Context.Go != "" || runtime.Context.LaravelGo != "" || runtime.Context.PHP == nil || *runtime.Context.PHP == "" || runtime.Context.Laravel == nil {
 		t.Fatal("legacy identity or context changed", runtime)
 	}
 	encoded, err := buffer.EncodeRuntimeRecord(*runtime)

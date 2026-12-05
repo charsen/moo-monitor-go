@@ -540,7 +540,7 @@ func TestBufferSourceFixture(t *testing.T) {
 	b := openBuffer(t, privateTemp(t), "", 2, 1)
 	snapshot := testSnapshot()
 	snapshot.Exception.Code = initial.Exception.Code
-	snapshot.Context = records.GoContext{Env: "unknown", Project: "unknown", Go: "fixture-go", Goravel: "fixture-goravel"}
+	snapshot.Context = records.GoContext{Env: "unknown", Project: "unknown", Go: "fixture-go", LaravelGo: "fixture-laravel"}
 	snapshot.Trace = initial.Trace
 	snapshot.Snippet = initial.Snippet
 	compare := func(index int) {
@@ -555,7 +555,7 @@ func TestBufferSourceFixture(t *testing.T) {
 		delete(ctxFields, "php")
 		delete(ctxFields, "laravel")
 		ctxFields["go"] = "fixture-go"
-		ctxFields["goravel"] = "fixture-goravel"
+		ctxFields["laravel_go"] = "fixture-laravel"
 		encoded, err := json.Marshal(got)
 		if err != nil {
 			t.Fatal(err)

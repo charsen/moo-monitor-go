@@ -15,7 +15,7 @@ func validWireString(value string) bool { return utf8.ValidString(value) }
 
 // Validate explicit Record fields before encoding/json could substitute invalid UTF-8.
 func validateRecordWire(record records.Record) error {
-	texts := []string{record.Hash, record.FirstSeen, record.LastSeen, record.Daily.Date, record.Status, record.Exception.Class, record.Exception.Code, record.Exception.Message, record.Exception.File, record.Request.Method, record.Context.Env, record.Context.Project, record.Context.Go, record.Context.Goravel, record.Context.OccurredAt, record.Trace.Full, record.Snippet.File, record.Snippet.Language, record.Snippet.Code}
+	texts := []string{record.Hash, record.FirstSeen, record.LastSeen, record.Daily.Date, record.Status, record.Exception.Class, record.Exception.Code, record.Exception.Message, record.Exception.File, record.Request.Method, record.Context.Env, record.Context.Project, record.Context.Go, record.Context.LaravelGo, record.Context.OccurredAt, record.Trace.Full, record.Snippet.File, record.Snippet.Language, record.Snippet.Code}
 	for _, pointer := range []*string{record.ResolvedAt, record.ResolvedBy, record.ResolvedNote, record.Request.URL, record.Request.IP, record.Request.UserID, record.Request.UserName, record.Request.Guard} {
 		if pointer != nil {
 			texts = append(texts, *pointer)

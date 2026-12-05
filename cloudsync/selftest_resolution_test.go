@@ -111,7 +111,7 @@ func TestSelfTestResolutionHTTP(t *testing.T) {
 				timeout = time.Second
 			}
 			client := httpClient(t, HTTPConfig{BaseURL: server.URL, Token: fakeToken, Timeout: timeout})
-			checker, err := NewSelfTest(client, SelfTestConfig{Meta: healthMeta(), Project: "resolution-fixture", GoravelVersion: "fixture", RuntimeResolver: client})
+			checker, err := NewSelfTest(client, SelfTestConfig{Meta: healthMeta(), Project: "resolution-fixture", LaravelVersion: "fixture", RuntimeResolver: client})
 			if err != nil {
 				t.Fatal(err)
 			}

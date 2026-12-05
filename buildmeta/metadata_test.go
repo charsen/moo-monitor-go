@@ -9,10 +9,10 @@ import (
 
 func TestResolveBuildMetadata(t *testing.T) {
 	sdk := debug.Module{Path: sdkModule, Version: "v1.2.3"}
-	framework := &debug.Module{Path: goravelModule, Version: "v1.18.0"}
+	framework := &debug.Module{Path: laravelModule, Version: "v1.18.0"}
 	info := &debug.BuildInfo{GoVersion: "go1.27.3", Main: sdk, Deps: []*debug.Module{framework}, Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: "must-not-be-version"}}}
 	got := Resolve(info, true)
-	if got.SDKVersion != "v1.2.3" || got.GoravelVersion != "v1.18.0" || got.GoVersion != "go1.27.3" {
+	if got.SDKVersion != "v1.2.3" || got.LaravelVersion != "v1.18.0" || got.GoVersion != "go1.27.3" {
 		t.Fatal(got)
 	}
 	for _, test := range []struct {
@@ -39,14 +39,14 @@ func TestResolveBuildMetadata(t *testing.T) {
 		ok   bool
 	}{{nil, false}, {nil, true}, {info, false}, {&debug.BuildInfo{}, true}} {
 		value := Resolve(input.info, input.ok)
-		if value.SDKVersion != "unknown" || value.GoravelVersion != "unknown" || value.GoVersion != runtime.Version() {
+		if value.SDKVersion != "unknown" || value.LaravelVersion != "unknown" || value.GoVersion != runtime.Version() {
 			t.Fatal(value)
 		}
 	}
 }
 func TestCurrentBuildMetadata(t *testing.T) {
 	current := Current()
-	if current.GoVersion != runtime.Version() || current.SDKVersion == "" || current.GoravelVersion == "" {
+	if current.GoVersion != runtime.Version() || current.SDKVersion == "" || current.LaravelVersion == "" {
 		t.Fatal(current)
 	}
 }

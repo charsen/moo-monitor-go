@@ -22,7 +22,7 @@ var ErrSourceContext = errors.New("capture source context unavailable")
 var ErrCaptureInput = errors.New("invalid capture input")
 
 type Config struct {
-	Env, Project, GoVersion, GoravelVersion string
+	Env, Project, GoVersion, LaravelVersion string
 	Clock                                   func() time.Time
 	Filter                                  *FilterConfig
 	SourceReader                            SourceReader
@@ -236,7 +236,7 @@ func (c *Collector) snapshot(event error, message, source string, options Option
 	if request.Method == "" {
 		request.Method = "CLI"
 	}
-	return records.Snapshot{Exception: exception, Request: request, Context: records.GoContext{Env: c.config.Env, Project: c.config.Project, Go: c.config.GoVersion, Goravel: c.config.GoravelVersion}, Trace: records.Trace{Full: full.String(), Frames: frames}, Payload: options.Payload, Source: source, Meta: options.Meta}, nil
+	return records.Snapshot{Exception: exception, Request: request, Context: records.GoContext{Env: c.config.Env, Project: c.config.Project, Go: c.config.GoVersion, LaravelGo: c.config.LaravelVersion}, Trace: records.Trace{Full: full.String(), Frames: frames}, Payload: options.Payload, Source: source, Meta: options.Meta}, nil
 }
 func unwrap(err error) []error {
 	if single, ok := err.(interface{ Unwrap() error }); ok {
@@ -261,7 +261,7 @@ func CallerFrames(skip int, exclude []string) []records.Frame {
 	for {
 		frame, more := iterator.Next()
 		ignored := false
-		for _, prefix := range append([]string{"gitee.com/charsen/moo-monitor-go/capture.", "gitee.com/charsen/moo-monitor-go/adapters/goravel."}, exclude...) {
+		for _, prefix := range append([]string{"gitee.com/charsen/moo-monitor-go/capture.", "gitee.com/charsen/moo-monitor-go/adapters/laravel."}, exclude...) {
 			if strings.HasPrefix(frame.Function, prefix) {
 				ignored = true
 				break

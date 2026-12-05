@@ -20,7 +20,7 @@ func TestHeartbeatGoMetadataProjection(t *testing.T) {
 			Meta  map[string]any `json:"meta"`
 			Token string         `json:"token"`
 		}
-		if json.NewDecoder(r.Body).Decode(&body) != nil || body.Token != fakeToken || body.Meta["go_version"] != "go1.27.3" || body.Meta["goravel_version"] != "v1.18.0" || len(body.Meta) != 12 {
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body.Token != fakeToken || body.Meta["go_version"] != "go1.27.3" || body.Meta["laravel_go_version"] != "v1.18.0" || len(body.Meta) != 12 {
 			t.Error("optional Go metadata wire")
 		}
 		for _, key := range []string{"php_version", "laravel_version"} {
@@ -34,7 +34,7 @@ func TestHeartbeatGoMetadataProjection(t *testing.T) {
 	c := httpClient(t, HTTPConfig{BaseURL: server.URL, Token: fakeToken})
 	meta := healthMeta()
 	meta.GoVersion = "go1.27.3"
-	meta.GoravelVersion = "v1.18.0"
+	meta.LaravelVersion = "v1.18.0"
 	if err := c.Heartbeat(context.Background(), meta); err != nil {
 		t.Fatal(err)
 	}
@@ -45,9 +45,9 @@ func TestHeartbeatGoMetadataProjection(t *testing.T) {
 			t.Fatal("invalid Go metadata", err)
 		}
 		bad = meta
-		bad.GoravelVersion = value
+		bad.LaravelVersion = value
 		if err := c.Heartbeat(context.Background(), bad); !errors.Is(err, ErrWire) {
-			t.Fatal("invalid Goravel metadata", err)
+			t.Fatal("invalid Laravel metadata", err)
 		}
 	}
 	if requests.Load() != 1 {

@@ -16,7 +16,7 @@ const heartbeatPath = "api/v1/heartbeat"
 type HeartbeatMeta struct {
 	SDKVersion     string `json:"sdk_version"`
 	GoVersion      string `json:"go_version,omitempty"`
-	GoravelVersion string `json:"goravel_version,omitempty"`
+	LaravelVersion string `json:"laravel_go_version,omitempty"`
 	AppEnv         string `json:"app_env"`
 	AppName        string `json:"app_name"`
 	CloudEnabled   bool   `json:"cloud_enabled"`
@@ -37,7 +37,7 @@ type Heartbeater interface {
 }
 
 func (c *HTTPClient) Heartbeat(ctx context.Context, meta HeartbeatMeta) error {
-	if !validWireString(meta.SDKVersion) || !validWireString(meta.AppEnv) || !validWireString(meta.AppName) || !validWireString(meta.GoVersion) || !validWireString(meta.GoravelVersion) || len(meta.GoVersion) > 64 || len(meta.GoravelVersion) > 64 {
+	if !validWireString(meta.SDKVersion) || !validWireString(meta.AppEnv) || !validWireString(meta.AppName) || !validWireString(meta.GoVersion) || !validWireString(meta.LaravelVersion) || len(meta.GoVersion) > 64 || len(meta.LaravelVersion) > 64 {
 		return &HTTPError{Operation: "heartbeat", category: ErrWire}
 	}
 	body, err := json.Marshal(struct {

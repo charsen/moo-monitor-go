@@ -30,7 +30,7 @@ func TestHeartbeatWireAndReceipt(t *testing.T) {
 				if json.NewDecoder(r.Body).Decode(&wire) != nil || wire.Token != fakeToken || wire.Meta["sdk"] != "moo-monitor-go" || len(wire.Meta) != 10 {
 					t.Error("heartbeat whitelist/token invalid")
 				}
-				for _, key := range []string{"go_version", "goravel_version", "php_version", "laravel_version"} {
+				for _, key := range []string{"go_version", "laravel_version", "php_version", "laravel_version"} {
 					if _, ok := wire.Meta[key]; ok {
 						t.Error("unsupported or fake platform field sent")
 					}

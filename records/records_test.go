@@ -126,7 +126,7 @@ func TestRuntimeSourceFixture(t *testing.T) {
 	if err = json.Unmarshal(fixture.Build, &built); err != nil {
 		t.Fatal(err)
 	}
-	snapshot := Snapshot{Exception: built.Exception, Request: built.Request, Context: GoContext{Env: "unknown", Project: "unknown", Go: "fixture-go", Goravel: "fixture-goravel"}, Trace: built.Trace, Snippet: built.Snippet, Payload: []any{}, Source: "http_5xx", Meta: map[string]any{"password": "fake", "attempt": int64(0)}}
+	snapshot := Snapshot{Exception: built.Exception, Request: built.Request, Context: GoContext{Env: "unknown", Project: "unknown", Go: "fixture-go", LaravelGo: "fixture-laravel"}, Trace: built.Trace, Snippet: built.Snippet, Payload: []any{}, Source: "http_5xx", Meta: map[string]any{"password": "fake", "attempt": int64(0)}}
 	snapshot.Exception.Message = "select * from t where token='fake'"
 	for index := range snapshot.Exception.Previous {
 		snapshot.Exception.Previous[index].Message = "previous " + string(rune('1'+index)) + " password=fake"
@@ -140,7 +140,7 @@ func TestRuntimeSourceFixture(t *testing.T) {
 		delete(context, "php")
 		delete(context, "laravel")
 		context["go"] = "fixture-go"
-		context["goravel"] = "fixture-goravel"
+		context["laravel_go"] = "fixture-laravel"
 		encoded, err := json.Marshal(record)
 		if err != nil {
 			t.Fatal(err)

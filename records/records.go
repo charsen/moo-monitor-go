@@ -60,7 +60,7 @@ type GoContext struct {
 	Env        string  `json:"env" yaml:"env"`
 	Project    string  `json:"project" yaml:"project"`
 	Go         string  `json:"go" yaml:"go"`
-	Goravel    string  `json:"goravel" yaml:"goravel"`
+	LaravelGo  string  `json:"laravel_go,omitempty" yaml:"laravel_go,omitempty"`
 	OccurredAt string  `json:"occurred_at" yaml:"occurred_at"`
 }
 

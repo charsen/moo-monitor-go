@@ -86,7 +86,7 @@ func TestSelfTestHTTPPipeline(t *testing.T) {
 			defer server.Close()
 			client := httpClient(t, HTTPConfig{BaseURL: server.URL, Token: fakeToken})
 			moment := time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)
-			checker, err := NewSelfTest(client, SelfTestConfig{Meta: healthMeta(), Project: "self-test", GoravelVersion: "1.18.0", Clock: func() time.Time { now := moment; moment = moment.Add(time.Second); return now }})
+			checker, err := NewSelfTest(client, SelfTestConfig{Meta: healthMeta(), Project: "self-test", LaravelVersion: "1.18.0", Clock: func() time.Time { now := moment; moment = moment.Add(time.Second); return now }})
 			if err != nil {
 				t.Fatal(err)
 			}

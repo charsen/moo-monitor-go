@@ -402,7 +402,7 @@ func caller() (string, int) {
 	for {
 		frame, more := frames.Next()
 		ignored := false
-		for _, prefix := range []string{"gitee.com/charsen/moo-monitor-go/", "github.com/goravel/framework/", "gorm.io/", "database/sql.", "runtime.", "testing."} {
+		for _, prefix := range []string{"gitee.com/charsen/moo-monitor-go/", "go.laravel.com/", "gorm.io/", "database/sql.", "runtime.", "testing."} {
 			if strings.HasPrefix(frame.Function, prefix) {
 				ignored = true
 				break

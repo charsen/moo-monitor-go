@@ -8,16 +8,16 @@ import (
 )
 
 const sdkModule = "gitee.com/charsen/moo-monitor-go"
-const goravelModule = "github.com/goravel/framework"
+const laravelModule = "go.laravel.com"
 
-type Metadata struct{ SDKVersion, GoVersion, GoravelVersion string }
+type Metadata struct{ SDKVersion, GoVersion, LaravelVersion string }
 
 func Current() Metadata { info, ok := debug.ReadBuildInfo(); return Resolve(info, ok) }
 
 // Resolve consumes the standard build-info shape without exposing module paths,
 // checksums, VCS revision or local replacement locations.
 func Resolve(info *debug.BuildInfo, available bool) Metadata {
-	result := Metadata{SDKVersion: "unknown", GoVersion: bounded(runtime.Version()), GoravelVersion: "unknown"}
+	result := Metadata{SDKVersion: "unknown", GoVersion: bounded(runtime.Version()), LaravelVersion: "unknown"}
 	if !available || info == nil {
 		return result
 	}
@@ -25,7 +25,7 @@ func Resolve(info *debug.BuildInfo, available bool) Metadata {
 		result.GoVersion = bounded(info.GoVersion)
 	}
 	result.SDKVersion = moduleVersion(info, sdkModule)
-	result.GoravelVersion = moduleVersion(info, goravelModule)
+	result.LaravelVersion = moduleVersion(info, laravelModule)
 	return result
 }
 func moduleVersion(info *debug.BuildInfo, path string) string {
