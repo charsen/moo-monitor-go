@@ -1,8 +1,8 @@
 # Moo Monitor Go
 
-独立 headless Go 监控 SDK，提供运行时错误与慢 SQL 采集、脱敏聚合、持久缓冲、Cloud 同步、健康检查和 MCP。Goravel/GORM 适配与核心分离，不导入具体 Host 或 scaffold。
+独立 headless Go 监控 SDK，提供运行时错误与慢 SQL 采集、脱敏聚合、持久缓冲、Cloud 同步、健康检查和 MCP。GORM 适配与核心分离，不导入具体 Host 或 scaffold。
 
-本包保持独立 SDK 布局，区别于 Goravel 业务扩展包：调用方显式选择采集源、私有存储、网络配置及 Owner 生命周期，监控故障不能改变业务行为，未确认回执不能推进同步状态。
+本包保持独立 SDK 布局，区别于业务扩展包：调用方显式选择采集源、私有存储、网络配置及 Owner 生命周期，监控故障不能改变业务行为，未确认回执不能推进同步状态。
 
 ## 维护入口
 
