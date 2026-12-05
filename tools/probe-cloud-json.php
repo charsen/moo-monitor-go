@@ -18,7 +18,7 @@ $cases = [
     ['null', ['type' => 'null'], null],
     ['previous', ['type' => 'json', 'value' => [['class' => 'FixturePrevious', 'message' => 'fake', 'file' => 'app/fake.php', 'line' => 1]]], [['class' => 'FixturePrevious', 'message' => 'fake', 'file' => 'app/fake.php', 'line' => 1]]],
     ['php-context', ['type' => 'json', 'value' => ['env' => 'testing', 'project' => 'fixture', 'php' => 'fixture-php', 'laravel' => 'fixture-laravel', 'occurred_at' => '2026-10-29T12:00:00.123+08:00']], ['env' => 'testing', 'project' => 'fixture', 'php' => 'fixture-php', 'laravel' => 'fixture-laravel', 'occurred_at' => '2026-10-29T12:00:00.123+08:00']],
-    ['go-context', ['type' => 'json', 'value' => ['env' => 'testing', 'project' => 'fixture', 'go' => 'fixture-go', 'goravel' => 'fixture-goravel', 'occurred_at' => '2026-10-29T12:00:00.123+08:00']], ['env' => 'testing', 'project' => 'fixture', 'go' => 'fixture-go', 'goravel' => 'fixture-goravel', 'occurred_at' => '2026-10-29T12:00:00.123+08:00']],
+    ['go-context', ['type' => 'json', 'value' => ['env' => 'testing', 'project' => 'fixture', 'go' => 'fixture-go', 'laravel' => 'fixture-laravel', 'occurred_at' => '2026-10-29T12:00:00.123+08:00']], ['env' => 'testing', 'project' => 'fixture', 'go' => 'fixture-go', 'laravel' => 'fixture-laravel', 'occurred_at' => '2026-10-29T12:00:00.123+08:00']],
     ['invalid-utf8', ['type' => 'bytes', 'base64' => base64_encode("x\xff\xfe")], "x\xff\xfe"],
     ['cut-trace', ['type' => 'bytes', 'base64' => base64_encode(substr(str_repeat('中', 10), 0, 5))], substr(str_repeat('中', 10), 0, 5)],
     ['nan', ['type' => 'nonfinite', 'value' => 'nan'], NAN],

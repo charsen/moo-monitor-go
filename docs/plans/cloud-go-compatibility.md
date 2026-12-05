@@ -4,11 +4,11 @@
 
 ## 当前心跳链路
 
-SDK `cloudsync/heartbeat.go` 发送固定sdk=moo-monitor-go及可选go_version/goravel_version；Host `app/monitor/health.go` 使用真实BuildInfo，并以development/unknown表达未发布或缺证据。SDK字段限长与Cloud白名单分别守边界，不伪填PHP/Laravel版本。
+SDK `cloudsync/heartbeat.go` 发送固定sdk=moo-monitor-go及可选go_version/laravel_version；Host `app/monitor/health.go` 使用真实BuildInfo，并以development/unknown表达未发布或缺证据。SDK字段限长与Cloud白名单分别守边界，不伪填PHP/Laravel版本。
 
 | 消费者 | 当前实现 | 保留边界 |
 | --- | --- | --- |
-| [HeartbeatController](../../../moo-scaffold-cloud/app/Http/Controllers/Api/HeartbeatController.php) | 按Go SDK接收go_version/goravel_version受限字符串，保旧PHP字段 | 身份与project.token:runtimes沿原路由；字段兼容不授予MCP能力 |
+| [HeartbeatController](../../../moo-scaffold-cloud/app/Http/Controllers/Api/HeartbeatController.php) | 按Go SDK接收go_version/laravel_version受限字符串，保旧PHP字段 | 身份与project.token:runtimes沿原路由；字段兼容不授予MCP能力 |
 | [IntegrationHealthAdvisor](../../../moo-scaffold-cloud/app/Services/Monitoring/IntegrationHealthAdvisor.php) | Go/PHP/unknown分别给建议；Go development不套PHP最低版本 | Go正式semver最低线未由虚构tag替代；unknown不自动当Go |
 | [integration视图](../../../moo-scaffold-cloud/resources/views/filament/app/pages/integration.blade.php) | Go展示Go/Laravel Go，PHP保原标签，unknown中性 | 只证明项目心跳元信息显示，不证明每条runtime保存了同样版本 |
 
@@ -20,10 +20,10 @@ Host命令建议使用实际moo:cloud:test/moo:cloud:push与MONITOR_*配置；Cl
 
 四层链路已在代码层接通：
 
-1. SDK `records/records.go` 的GoContext与HTTP wire发送context.go/context.goravel；导入PHP旧记录有独立php/laravel指针，不伪造Go来源。
-2. [RuntimeIntakeController](../../../moo-scaffold-cloud/app/Http/Controllers/Api/RuntimeIntakeController.php)把context.go/context.goravel写入独立`go_version`/`goravel_version`列，不回填php/laravel。
+1. SDK `records/records.go` 的GoContext与HTTP wire发送context.go/context.laravel；导入PHP旧记录有独立php/laravel指针，不伪造Go来源。
+2. [RuntimeIntakeController](../../../moo-scaffold-cloud/app/Http/Controllers/Api/RuntimeIntakeController.php)把context.go/context.laravel写入独立`go_version`/`laravel_version`列，不回填php/laravel。
 3. [Runtime模型](../../../moo-scaffold-cloud/app/Models/Runtime.php)增加fillable与展示；迁移[2026_11_03_000001](../../../moo-scaffold-cloud/database/migrations/2026_11_03_000001_add_go_versions_to_runtimes.php)为既有表加两列。
-4. [RuntimeReadController](../../../moo-scaffold-cloud/app/Http/Controllers/Api/RuntimeReadController.php)以context.go/context.goravel读回；AI Markdown按Go/Laravel Go展示并使用```go；详情页/表单展示同名字段。
+4. [RuntimeReadController](../../../moo-scaffold-cloud/app/Http/Controllers/Api/RuntimeReadController.php)以context.go/context.laravel读回；AI Markdown按Go/Laravel Go展示并使用```go；详情页/表单展示同名字段。
 
 Cloud侧[GoRuntimeVersionTest](../../../moo-scaffold-cloud/tests/Feature/GoRuntimeVersionTest.php)覆盖Go写入、PHP不污染、读回与Markdown代码围栏。Cloud本地测试为SQLite；生产/目标环境仍须执行该增量迁移并重启常驻worker，历史记录两列为空，不伪造历史版本。
 

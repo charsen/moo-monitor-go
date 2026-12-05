@@ -131,11 +131,11 @@
                     "env": "testing",
                     "project": "fixture",
                     "go": "fixture-go",
-                    "goravel": "fixture-goravel",
+                    "laravel": "fixture-laravel",
                     "occurred_at": "2026-10-29T12:00:00.123+08:00"
                 }
             },
-            "json": "{\"env\":\"testing\",\"project\":\"fixture\",\"go\":\"fixture-go\",\"goravel\":\"fixture-goravel\",\"occurred_at\":\"2026-10-29T12:00:00.123+08:00\"}",
+            "json": "{\"env\":\"testing\",\"project\":\"fixture\",\"go\":\"fixture-go\",\"laravel\":\"fixture-laravel\",\"occurred_at\":\"2026-10-29T12:00:00.123+08:00\"}",
             "error_code": 0
         },
         {

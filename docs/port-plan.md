@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | M01 配置/生命周期 | SDK显式构造，Host默认关闭的Runtime/HTTP/log/Slow及独立Queue/Schedule/Cloud owners；原业务资源所有权保留 | 不自动发现所有业务实例，不替未知第三方owner作关闭保证 |
 | M02 错误/来源 | [capture](../capture/capture.go)复用Builder/Buffer，有限unwrap、显式EventScope/EventID与source升级；30可选源码展示 | 无ID不猜同一Throwable，跨scope无持久exactly-once；不识别所有业务异常类型 |
-| M03 日志/5xx | [HTTP](../adapters/goravel/http.go)独立请求scope与晚身份；36 typed context/message/levels，Host原日志stack仍透传 | Host未指定Recover时正常返回5xx可观察，panic仍交框架；任意原生日志不保证全面脱敏 |
+| M03 日志/5xx | [HTTP](../adapters/laravel/http.go)独立请求scope与晚身份；36 typed context/message/levels，Host原日志stack仍透传 | Host未指定Recover时正常返回5xx可观察，panic仍交框架；任意原生日志不保证全面脱敏 |
 | M04 Queue/Schedule | 真实Worker最终策略旁路、原Database Driver、专用Artisan/回执/cron；Host45/46默认关闭采用 | Job无ctx不自动贯通日志身份，真实os.Exit不能截取为完成回执，外部队列后端未普遍实测 |
 | M05 进程诊断 | [crashoutput](../crashoutput/manager.go)显式SetCrashOutput owner、私有raw/有界Inspect，34单ID永久receipt导入 | 仅原runtime实际输出可保存；raw未mask/无写quota，不保证OOM、SIGKILL或所有fatal；startup导入默认关闭，可显式开启 |
 | M06 慢SQL | [GORM Plugin](../adapters/gorm/plugin.go)与[DB Factory](../adapters/db/factory.go)双入口，支持SQLite/Postgres/MySQL/SQLServer；Host allowlist/preload及静止Fresh代际观察已接 | 直接database/sql、未安装/未选实例与Rows后续迭代不自动覆盖；MySQL已用隔离与本机26.7双入口验通（目标版本/TLS/生产池仍待）；SQLServer实服务、生产TLS/所有池和并发Fresh未验 |
@@ -53,9 +53,9 @@ Cloud `NewPusher` 的类型flags控制传输，不禁止本地读。健康disabl
 
 ## Cloud 平台兼容与当前信息缺口
 
-Go心跳发送sdk=moo-monitor-go和可选go_version/goravel_version；Cloud HeartbeatController仅对该SDK接收这些受限字段，IntegrationHealthAdvisor分Go/PHP/unknown，接入视图显示对应平台且development不套PHP最低版本。2026-11-02 21:24用户部署后的真实页面、heartbeat和runtime/slow逐项saved已记录在[Host接入证据](../../go-moo-engine-skeleton/docs/integration/cloud-connection.md)；14:59旧UI观察原样保留，不再把心跳兼容写成“本轮只记录不改Cloud”。
+Go心跳发送sdk=moo-monitor-go和可选go_version/laravel_version；Cloud HeartbeatController仅对该SDK接收这些受限字段，IntegrationHealthAdvisor分Go/PHP/unknown，接入视图显示对应平台且development不套PHP最低版本。2026-11-02 21:24用户部署后的真实页面、heartbeat和runtime/slow逐项saved已记录在[Host接入证据](../../go-moo-engine-skeleton/docs/integration/cloud-connection.md)；14:59旧UI观察原样保留，不再把心跳兼容写成“本轮只记录不改Cloud”。
 
-**每条runtime的Go/Laravel Go版本已贯通（代码，待部署迁移）。** SDK发送Record.context.go/goravel；Cloud Intake写入独立go_version/goravel_version，Runtime模型、读回接口、AI Markdown与详情页按平台展示；历史PHP字段不被覆盖。迁移`2026_11_03_000001_add_go_versions_to_runtimes`须在目标环境执行后才对生产记录生效。四层证据与测试见[兼容方案](plans/cloud-go-compatibility.md)。
+**每条runtime的Go/Laravel Go版本已贯通（代码，待部署迁移）。** SDK发送Record.context.go/laravel；Cloud Intake写入独立go_version/laravel_version，Runtime模型、读回接口、AI Markdown与详情页按平台展示；历史PHP字段不被覆盖。迁移`2026_11_03_000001_add_go_versions_to_runtimes`须在目标环境执行后才对生产记录生效。四层证据与测试见[兼容方案](plans/cloud-go-compatibility.md)。
 
 七个MCP工具为list_open_runtimes/get_runtime/resolve_runtime/list_open_todos/get_todo/get_todo_image/update_todo_status。intake、summary/discard、mcp ability不能相互替代；当前真实健康证据只覆盖获准心跳与两类saved，不替其它字段、resolve/discard/summary/MCP权限或所有生产部署验收。
 
