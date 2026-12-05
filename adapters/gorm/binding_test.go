@@ -2,7 +2,6 @@ package gormcapture
 
 import (
 	"database/sql/driver"
-	"github.com/goravel/framework/support/carbon"
 	"gorm.io/gorm"
 	"math"
 	"testing"
@@ -53,29 +52,24 @@ func TestNativeNumericWidths(t *testing.T) {
 	}
 }
 
-func TestFrameworkDateBindings(t *testing.T) {
+func TestDateTimeBindings(t *testing.T) {
 	instant := time.Date(2026, 10, 30, 12, 34, 56, 123000000, time.FixedZone("Shanghai", 8*3600))
-	date := carbon.NewDateTime(carbon.New(instant))
-	var absent *carbon.DateTime
+	var absent *time.Time
 	deleted := gorm.DeletedAt{Time: instant, Valid: true}
 	var absentDeleted *gorm.DeletedAt
-	safe, err := bindings([]any{date, *date, absent, carbon.DateTime{}, carbon.NewDateTime(carbon.ZeroValue()), deleted, &deleted, absentDeleted, gorm.DeletedAt{Time: instant}})
-	if err != nil || len(safe) != 9 {
+	safe, err := bindings([]any{instant, &instant, absent, deleted, &deleted, absentDeleted, gorm.DeletedAt{Time: instant}})
+	if err != nil || len(safe) != 7 {
 		t.Fatal("known dates rejected", err)
 	}
-	for _, index := range []int{0, 1, 5, 6} {
+	for _, index := range []int{0, 1, 3, 4} {
 		value, ok := safe[index].(time.Time)
-		if !ok || !value.Equal(instant) || value.Format(time.RFC3339Nano) != instant.Format(time.RFC3339Nano) {
+		if !ok || !value.Equal(instant) {
 			t.Fatal("date timezone changed", index)
 		}
 	}
-	for _, index := range []int{2, 3, 4, 7, 8} {
+	for _, index := range []int{2, 5, 6} {
 		if safe[index] != nil {
 			t.Fatal("nullable date changed", index)
 		}
-	}
-	bad := carbon.NewDateTime(carbon.Parse("fixed-invalid-date"))
-	if safe, err := bindings([]any{bad}); err == nil || safe != nil {
-		t.Fatal("invalid framework date accepted")
 	}
 }

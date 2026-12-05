@@ -2,7 +2,6 @@ package gormcapture
 
 import (
 	"errors"
-	"github.com/goravel/framework/support/carbon"
 	"gorm.io/gorm"
 	"math"
 	"time"
@@ -62,22 +61,6 @@ func bindings(values []any) ([]any, error) {
 				return nil, errBinding
 			}
 			result = append(result, string(item))
-		case carbon.DateTime:
-			converted, err := carbonBinding(item.Carbon)
-			if err != nil {
-				return nil, err
-			}
-			result = append(result, converted)
-		case *carbon.DateTime:
-			if item == nil {
-				result = append(result, nil)
-				break
-			}
-			converted, err := carbonBinding(item.Carbon)
-			if err != nil {
-				return nil, err
-			}
-			result = append(result, converted)
 		case gorm.DeletedAt:
 			if item.Valid {
 				result = append(result, item.Time)
@@ -135,18 +118,4 @@ func bindings(values []any) ([]any, error) {
 		}
 	}
 	return result, nil
-}
-
-// These are locked framework dates, not an arbitrary Valuer or Stringer capability.
-func carbonBinding(value *carbon.Carbon) (any, error) {
-	if value == nil {
-		return nil, nil
-	}
-	if value.HasError() {
-		return nil, errBinding
-	}
-	if value.IsZero() || value.IsEmpty() {
-		return nil, nil
-	}
-	return value.StdTime(), nil
 }

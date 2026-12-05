@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"gitee.com/charsen/moo-monitor-go/slowquery"
-	"github.com/goravel/framework/support/carbon"
 	mysqldialect "gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
@@ -15,8 +14,7 @@ import (
 func TestMySQLDisplay(t *testing.T) {
 	dialect := mysqldialect.New(mysqldialect.Config{})
 	when := time.Date(2026, 11, 2, 3, 4, 5, 0, time.UTC)
-	date := carbon.DateTime{Carbon: carbon.NewDateTime(carbon.FromStdTime(when)).Carbon}
-	input, err := PrepareSQL(dialect, "select ?, ?, ?, ?, ?", []any{"a'b", true, []byte("utf8"), date, gorm.DeletedAt{}})
+	input, err := PrepareSQL(dialect, "select ?, ?, ?, ?, ?", []any{"a'b", true, []byte("utf8"), when, gorm.DeletedAt{}})
 	if err != nil || input.Raw != "select ?, ?, ?, ?, ?" || input.RenderedSQL == nil || len(input.Bindings) != 0 {
 		t.Fatal(input, err)
 	}
