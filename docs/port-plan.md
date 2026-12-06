@@ -4,7 +4,7 @@
 
 本包是独立headless SDK，负责错误/慢SQL采集、过滤脱敏、聚合缓冲、确认同步、运维、自检、迁移与MCP。Laravel Go适配在边界，命令与工作台消费同一公开能力；Monitor不导入Host或scaffold，Host可单独采用。PHP参考基线仍为moo-monitor-laravel `28d424e`，原始fixture及其源SHA不因后续实现而重写。
 
-当前module最低Go1.26.0，锁定Laravel Go framework/gin1.18.0、GORM1.31.2；具体driver版本以[go.mod](../go.mod)为准。15个包的本地全量race、Host真实消费、独占PostgreSQL17.10两路径及受控浏览器验证见[全盘矩阵](../../go-moo-engine-skeleton/docs/plans/full-business-verification.md)。本地fake Cloud、sqlmock和私有PG各自证明的层次不同，不能合并成所有外部服务均已验证。固定Go1.26.8 app/MCP构建仅证明[报告固定SHA](contracts/fixtures/release-reproducibility-final-go126.json)，不把后续源码或文档HEAD倒写进旧报告。
+当前module最低Go1.26.0，锁定Laravel Go framework/gin1.18.0；具体driver版本以[go.mod](../go.mod)为准。15个包的本地全量race、Host真实消费、独占PostgreSQL17.10两路径及受控浏览器验证见[全盘矩阵](../../go-moo-engine-skeleton/docs/plans/full-business-verification.md)。本地fake Cloud、sqlmock和私有PG各自证明的层次不同，不能合并成所有外部服务均已验证。固定Go1.26.8 app/MCP构建仅证明[报告固定SHA](contracts/fixtures/release-reproducibility-final-go126.json)，不把后续源码或文档HEAD倒写进旧报告。
 
 本文件描述产品范围、当前契约与验证边界；剩余动作以[执行队列](execution-queue.md)和根 TODOS 为准。历史课程记录由 skeleton 保存，不作为当前待办或授权依据。
 
