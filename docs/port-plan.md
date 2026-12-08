@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | M01 配置/生命周期 | SDK显式构造，Host默认关闭的Runtime/HTTP/log/Slow及独立Queue/Schedule/Cloud owners；原业务资源所有权保留 | 不自动发现所有业务实例，不替未知第三方owner作关闭保证 |
 | M02 错误/来源 | [capture](../capture/capture.go)复用Builder/Buffer，有限unwrap、显式EventScope/EventID与source升级；30可选源码展示 | 无ID不猜同一Throwable，跨scope无持久exactly-once；不识别所有业务异常类型 |
-| M03 日志/5xx | [HTTP](../adapters/laravel/http.go)独立请求scope与晚身份；36 typed context/message/levels，Host原日志stack仍透传 | Host未指定Recover时正常返回5xx可观察，panic仍交框架；任意原生日志不保证全面脱敏 |
+| M03 日志/5xx | [HTTP](../laravel/http.go)独立请求scope与晚身份；36 typed context/message/levels，Host原日志stack仍透传 | Host未指定Recover时正常返回5xx可观察，panic仍交框架；任意原生日志不保证全面脱敏 |
 | M04 Queue/Schedule | 真实Worker最终策略旁路、原Database Driver、专用Artisan/回执/cron；Host45/46默认关闭采用 | Job无ctx不自动贯通日志身份，真实os.Exit不能截取为完成回执，外部队列后端未普遍实测 |
 | M05 进程诊断 | [crashoutput](../crashoutput/manager.go)显式SetCrashOutput owner、私有raw/有界Inspect，34单ID永久receipt导入 | 仅原runtime实际输出可保存；raw未mask/无写quota，不保证OOM、SIGKILL或所有fatal；startup导入默认关闭，可显式开启 |
 | M06 慢SQL | [DB Factory](../adapters/db/factory.go)入口，支持SQLite/Postgres/MySQL/SQLServer；Host allowlist/preload及静止Fresh代际观察已接 | 直接database/sql、未安装/未选实例与Rows后续迭代不自动覆盖；MySQL已用隔离与本机26.7双入口验通（目标版本/TLS/生产池仍待）；SQLServer实服务、生产TLS/所有池和并发Fresh未验 |
