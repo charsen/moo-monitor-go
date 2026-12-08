@@ -116,10 +116,6 @@ func (b *store[R, S, V]) snapshotLocked() ([]VersionedSnapshot[R], error) {
 	return snapshots, nil
 }
 
-func recordTimestamp(record records.Record) (string, error) {
-	return stateTimestamp(runtimeFamily{}.State(record))
-}
-
 func stateTimestamp(record lifecycle) (string, error) {
 	timestamp := record.LastSeen
 	if value, exists := record.Meta["updated_at"]; exists && value != nil {
