@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
+	"sync/atomic"
+	"time"
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -20,13 +23,32 @@ type ErrorReporter interface {
 	Capture(context.Context, error, capture.Options) (string, error)
 }
 
-// ErrorProcessor turns failed non-server spans into runtime records. HTTP
-// server 5xx responses stay with the HTTP middleware so a request is not
-// recorded twice; queued jobs, commands, HTTP clients, DB and cache failures
-// gain the coverage the middleware cannot see.
+type errorJob struct {
+	ctx     context.Context
+	err     error
+	options capture.Options
+}
+
+// ErrorProcessor turns failed non-server spans into runtime records on a
+// bounded worker. HTTP server 5xx responses stay with the HTTP middleware so a
+// request is not recorded twice; jobs, commands, HTTP clients, DB and cache
+// failures gain the coverage the middleware cannot see.
 type ErrorProcessor struct {
 	reporter ErrorReporter
 	logger   *slog.Logger
+	timeout  time.Duration
+
+	queue  chan errorJob
+	stop   chan struct{}
+	done   chan struct{}
+	closed bool
+	mu     sync.RWMutex
+	once   sync.Once
+	drops  atomic.Uint64
+
+	flushMu sync.Mutex
+	pending int
+	idle    chan struct{}
 }
 
 func NewErrorProcessor(reporter ErrorReporter, logger *slog.Logger) (*ErrorProcessor, error) {
@@ -36,7 +58,12 @@ func NewErrorProcessor(reporter ErrorReporter, logger *slog.Logger) (*ErrorProce
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &ErrorProcessor{reporter: reporter, logger: logger}, nil
+	processor := &ErrorProcessor{
+		reporter: reporter, logger: logger, timeout: 2 * time.Second,
+		queue: make(chan errorJob, 256), stop: make(chan struct{}), done: make(chan struct{}),
+	}
+	go processor.run()
+	return processor, nil
 }
 
 func (*ErrorProcessor) OnStart(context.Context, sdktrace.ReadWriteSpan) {}
@@ -66,20 +93,120 @@ func (p *ErrorProcessor) OnEnd(span sdktrace.ReadOnlySpan) {
 			meta[key] = value
 		}
 	}
-	ctx := trace.ContextWithSpanContext(context.Background(), span.SpanContext())
-	if _, err := p.reporter.Capture(ctx, SpanError{Name: span.Name(), Description: description}, capture.Options{
-		Source: "otel_span",
-		Meta:   meta,
-		// An ended span has no stack; an explicit empty slice prevents capture
-		// from filling in the worker's own caller frames.
-		Frames: []records.Frame{},
-	}); err != nil {
+	p.enqueue(errorJob{
+		ctx: trace.ContextWithSpanContext(context.Background(), span.SpanContext()),
+		err: SpanError{Name: span.Name(), Description: description},
+		options: capture.Options{
+			Source: "otel_span",
+			Meta:   meta,
+			// An ended span has no stack; an explicit empty slice prevents
+			// capture from filling in the worker's own caller frames.
+			Frames: []records.Frame{},
+		},
+	})
+}
+
+func (p *ErrorProcessor) enqueue(job errorJob) {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	if p.closed {
+		return
+	}
+	p.flushMu.Lock()
+	select {
+	case p.queue <- job:
+		if p.pending == 0 {
+			p.idle = make(chan struct{})
+		}
+		p.pending++
+	default:
+		p.drops.Add(1)
+	}
+	p.flushMu.Unlock()
+}
+
+// Dropped reports failed spans dropped because the queue was full.
+func (p *ErrorProcessor) Dropped() uint64 { return p.drops.Load() }
+
+// Flush waits until captures queued before the call finish, or ctx expires.
+func (p *ErrorProcessor) Flush(ctx context.Context) error {
+	for {
+		p.flushMu.Lock()
+		if p.pending == 0 {
+			p.flushMu.Unlock()
+
+			return nil
+		}
+		idle := p.idle
+		p.flushMu.Unlock()
+		select {
+		case <-idle:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+func (p *ErrorProcessor) finish() {
+	p.flushMu.Lock()
+	p.pending--
+	if p.pending == 0 {
+		close(p.idle)
+		p.idle = nil
+	}
+	p.flushMu.Unlock()
+}
+
+func (p *ErrorProcessor) run() {
+	defer close(p.done)
+	for {
+		select {
+		case job := <-p.queue:
+			p.capture(job)
+			p.finish()
+		case <-p.stop:
+			for {
+				select {
+				case job := <-p.queue:
+					p.capture(job)
+					p.finish()
+				default:
+					return
+				}
+			}
+		}
+	}
+}
+
+func (p *ErrorProcessor) capture(job errorJob) {
+	defer func() {
+		if value := recover(); value != nil {
+			p.logger.Error("monitor span error capture panicked", "panic", value)
+		}
+	}()
+	ctx, cancel := context.WithTimeout(job.ctx, p.timeout)
+	defer cancel()
+	if _, err := p.reporter.Capture(ctx, job.err, job.options); err != nil {
 		p.logger.Warn("monitor span error capture failed", "error", err)
 	}
 }
 
-func (*ErrorProcessor) Shutdown(context.Context) error   { return nil }
-func (*ErrorProcessor) ForceFlush(context.Context) error { return nil }
+func (p *ErrorProcessor) Shutdown(ctx context.Context) error {
+	p.once.Do(func() {
+		p.mu.Lock()
+		p.closed = true
+		close(p.stop)
+		p.mu.Unlock()
+	})
+	select {
+	case <-p.done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func (p *ErrorProcessor) ForceFlush(ctx context.Context) error { return p.Flush(ctx) }
 
 // SpanError carries the framework's safe span status description.
 type SpanError struct {

@@ -41,6 +41,9 @@ func TestErrorProcessorCapturesFailedClientSpan(t *testing.T) {
 	)
 	span.SetStatus(codes.Error, "upstream failed")
 	span.End()
+	if err := processor.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 
 	if len(reporter.reports) != 1 {
 		t.Fatalf("reports = %d", len(reporter.reports))
@@ -70,6 +73,9 @@ func TestErrorProcessorSkipsServerSpans(t *testing.T) {
 	_, span := provider.Tracer("test").Start(context.Background(), "GET /admin", trace.WithSpanKind(trace.SpanKindServer))
 	span.SetStatus(codes.Error, "server error")
 	span.End()
+	if err := processor.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	if len(reporter.reports) != 0 {
 		t.Fatalf("server span was captured: %#v", reporter.reports)
 	}
