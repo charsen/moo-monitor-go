@@ -262,7 +262,7 @@ func CallerFrames(skip int, exclude []string) []records.Frame {
 	for {
 		frame, more := iterator.Next()
 		ignored := false
-		for _, prefix := range append([]string{"gitee.com/charsen/moo-monitor-go/capture.", "gitee.com/charsen/moo-monitor-go/adapters/laravel."}, exclude...) {
+		for _, prefix := range append([]string{"gitee.com/charsen/moo-monitor-go/capture.", "gitee.com/charsen/moo-monitor-go/laravel."}, exclude...) {
 			if strings.HasPrefix(frame.Function, prefix) {
 				ignored = true
 				break
