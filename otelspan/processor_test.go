@@ -2,6 +2,7 @@ package otelspan
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -88,4 +89,51 @@ func TestProcessorIgnoresUnsampledSpans(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 	_ = processor.Shutdown(context.Background())
+}
+
+type blockingReporter struct {
+	entered chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (r *blockingReporter) ReportSlowQuery(context.Context, slowquery.Input, time.Time) (string, bool, error) {
+	r.once.Do(func() { close(r.entered) })
+	<-r.release
+	return "hash", true, nil
+}
+
+func TestFlushWaitsForQueuedSample(t *testing.T) {
+	threshold := 1.0
+	builder, err := slowquery.New(slowquery.Config{Enabled: true, ThresholdMillis: &threshold, Env: "testing", Project: "fixture"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reporter := &blockingReporter{entered: make(chan struct{}), release: make(chan struct{})}
+	processor, err := NewSlowQueryProcessor(Config{Builder: builder, Reporter: reporter})
+	if err != nil {
+		t.Fatal(err)
+	}
+	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(processor))
+	_, span := provider.Tracer("test").Start(context.Background(), "select foods", trace.WithTimestamp(time.Now().Add(-10*time.Millisecond)))
+	span.SetAttributes(attribute.String("db.query.text", "select * from foods"))
+	span.End()
+	select {
+	case <-reporter.entered:
+	case <-time.After(time.Second):
+		t.Fatal("reporter was not called")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if err := processor.Flush(ctx); err == nil {
+		t.Fatal("flush should wait for the blocked reporter")
+	}
+	close(reporter.release)
+	if err := processor.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := processor.Shutdown(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 }

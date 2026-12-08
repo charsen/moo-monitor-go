@@ -51,6 +51,10 @@ type Processor struct {
 	mu     sync.RWMutex
 	once   sync.Once
 	drops  atomic.Uint64
+
+	flushMu sync.Mutex
+	pending int
+	idle    chan struct{}
 }
 
 // NewSlowQueryProcessor builds a processor that turns ended database spans into
@@ -129,11 +133,47 @@ func (p *Processor) OnEnd(span sdktrace.ReadOnlySpan) {
 	if p.closed {
 		return
 	}
+	p.flushMu.Lock()
 	select {
 	case p.queue <- input:
+		if p.pending == 0 {
+			p.idle = make(chan struct{})
+		}
+		p.pending++
 	default:
 		p.drops.Add(1)
 	}
+	p.flushMu.Unlock()
+}
+
+// Flush waits until every sample queued before the call has been written, or
+// ctx expires. It is bounded by the reporter timeout of each queued sample.
+func (p *Processor) Flush(ctx context.Context) error {
+	for {
+		p.flushMu.Lock()
+		if p.pending == 0 {
+			p.flushMu.Unlock()
+
+			return nil
+		}
+		idle := p.idle
+		p.flushMu.Unlock()
+		select {
+		case <-idle:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+func (p *Processor) finish() {
+	p.flushMu.Lock()
+	p.pending--
+	if p.pending == 0 {
+		close(p.idle)
+		p.idle = nil
+	}
+	p.flushMu.Unlock()
 }
 
 // Dropped reports samples dropped because the queue was full.
@@ -156,9 +196,8 @@ func (p *Processor) Shutdown(ctx context.Context) error {
 	}
 }
 
-// ForceFlush is a no-op: every accepted sample is already owned by the worker,
-// which drains on Shutdown.
-func (*Processor) ForceFlush(context.Context) error { return nil }
+// ForceFlush mirrors Flush for the OpenTelemetry SpanProcessor contract.
+func (p *Processor) ForceFlush(ctx context.Context) error { return p.Flush(ctx) }
 
 func (p *Processor) run() {
 	defer close(p.done)
@@ -166,11 +205,13 @@ func (p *Processor) run() {
 		select {
 		case input := <-p.queue:
 			p.report(input)
+			p.finish()
 		case <-p.stop:
 			for {
 				select {
 				case input := <-p.queue:
 					p.report(input)
+					p.finish()
 				default:
 					return
 				}
