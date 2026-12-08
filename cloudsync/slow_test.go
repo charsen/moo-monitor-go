@@ -258,3 +258,25 @@ func TestSlowHTTPWireAndSync(t *testing.T) {
 		t.Fatal("bad SQL UTF8 sent request", err)
 	}
 }
+func TestEncodeSlowBodyCarriesTraceMeta(t *testing.T) {
+	store, input, now := slowSyncStore(t)
+	input.TraceID = "trace"
+	input.SpanID = "span"
+	input.System = "sqlite"
+	if _, _, err := store.ReportSlowQuery(context.Background(), input, now); err != nil {
+		t.Fatal(err)
+	}
+	snapshots, err := store.ReadOnlySnapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := encodeSlowBody(fakeToken, snapshots)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{`"trace_id":"trace"`, `"span_id":"span"`, `"db.system":"sqlite"`, `"updated_at"`} {
+		if !strings.Contains(string(body), fragment) {
+			t.Fatalf("body missing %s: %s", fragment, string(body))
+		}
+	}
+}

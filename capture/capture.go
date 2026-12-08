@@ -102,6 +102,7 @@ func (c *Collector) capture(ctx context.Context, event error, message string, op
 	if c.shouldSkip(event, options) {
 		return "", nil
 	}
+	options.Meta = withTraceMeta(ctx, options.Meta)
 	if options.Scope == nil && options.EventID == "" {
 		options.Scope, options.EventID = EventFromContext(ctx)
 	}

@@ -347,3 +347,31 @@ func TestSlowBufferConcurrent(t *testing.T) {
 		t.Fatal("SQL concurrent count lost", err)
 	}
 }
+func TestSlowBufferRoundTripsAdditiveMeta(t *testing.T) {
+	root := privateTemp(t)
+	b := slowTestBuffer(t, root, "meta", 10, 10)
+	input := slowInput()
+	input.TraceID = "trace"
+	input.SpanID = "span"
+	input.System = "sqlite"
+	input.Operation = "SELECT"
+	input.Collection = "foods"
+	hash := reportSlow(t, b, input, testNow)
+	snapshots, err := b.ReadOnlySnapshot(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, snapshot := range snapshots {
+		if snapshot.Hash != hash {
+			continue
+		}
+		if snapshot.Record.Meta["trace_id"] != "trace" || snapshot.Record.Meta["span_id"] != "span" || snapshot.Record.Meta["db.system"] != "sqlite" {
+			t.Fatalf("meta = %#v", snapshot.Record.Meta)
+		}
+		if snapshot.Record.Meta["updated_at"] == nil {
+			t.Fatal("updated_at missing")
+		}
+		return
+	}
+	t.Fatal("record not found")
+}

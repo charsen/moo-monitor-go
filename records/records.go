@@ -317,6 +317,8 @@ func SourceRank(source string) int {
 		return 28
 	case "http_5xx":
 		return 25
+	case "otel_span":
+		return 24
 	case "log_context":
 		return 20
 	case "log_message":

@@ -109,11 +109,46 @@ func validateSlowNodes(root *yaml.Node) error {
 			return invalid
 		}
 	}
-	meta, err := slowObject(fields["meta"], "updated_at")
-	if err != nil {
+	if err := validateSlowMeta(fields["meta"]); err != nil {
 		return err
 	}
-	if !slowScalar(meta["updated_at"], "!!str") {
+	return nil
+}
+
+// validateSlowMeta keeps the buffer-owned updated_at required while allowing
+// additive scalar metadata such as trace_id or db.system from the collector.
+func validateSlowMeta(node *yaml.Node) error {
+	invalid := errors.New("invalid slow-query record structure")
+	if node == nil || node.Kind != yaml.MappingNode || node.Tag != "!!map" {
+		return invalid
+	}
+	seen := make(map[string]bool)
+	updated := false
+	for i := 0; i < len(node.Content); i += 2 {
+		key := node.Content[i]
+		value := node.Content[i+1]
+		if key.Kind != yaml.ScalarNode || key.Tag != "!!str" || key.Value == "" || len(key.Value) > 128 || seen[key.Value] {
+			return invalid
+		}
+		seen[key.Value] = true
+		if len(seen) > 32 {
+			return invalid
+		}
+		if key.Value == "updated_at" {
+			if !slowScalar(value, "!!str") || len(value.Value) > 64 {
+				return invalid
+			}
+			updated = true
+			continue
+		}
+		if !slowScalar(value, "!!str", "!!int", "!!bool", "!!float", "!!null") {
+			return invalid
+		}
+		if value.Kind == yaml.ScalarNode && len(value.Value) > 8192 {
+			return invalid
+		}
+	}
+	if !updated {
 		return invalid
 	}
 	return nil

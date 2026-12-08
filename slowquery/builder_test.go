@@ -257,3 +257,38 @@ func TestSlowQueryFractionalThreshold(t *testing.T) {
 		}
 	}
 }
+func TestBuildAttachesTraceAndDatabaseMeta(t *testing.T) {
+	builder, err := New(Config{Enabled: true, Env: "testing", Project: "fixture"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	record, err := builder.Build(Input{Raw: "select * from foods where id=?", TookMillis: 150, File: "app/query.go", Line: 7, TraceID: "trace", SpanID: "span", System: "sqlite", Operation: "SELECT", Collection: "foods"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]any{"trace_id": "trace", "span_id": "span", "db.system": "sqlite", "db.operation": "SELECT", "db.collection": "foods"} {
+		if record.Meta[key] != want {
+			t.Fatalf("meta[%s] = %v", key, record.Meta[key])
+		}
+	}
+}
+
+func TestRefreshKeepsLatestTraceMeta(t *testing.T) {
+	builder, err := New(Config{Enabled: true, Env: "testing", Project: "fixture"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	first, err := builder.Build(Input{Raw: "select * from foods where id=?", TookMillis: 150, File: "app/query.go", TraceID: "first", SpanID: "first-span"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := builder.Refresh(*first, Input{Raw: "select * from foods where id=?", TookMillis: 160, File: "app/query.go", TraceID: "second", SpanID: "second-span"}, now, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Meta["trace_id"] != "second" || second.Meta["span_id"] != "second-span" {
+		t.Fatalf("trace meta = %v", second.Meta)
+	}
+}

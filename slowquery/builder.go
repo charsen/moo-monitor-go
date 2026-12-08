@@ -90,7 +90,7 @@ func (b *Builder) Hash(input Input) string {
 	return fmt.Sprintf("%x", md5.Sum([]byte(identity)))[:12]
 }
 func validateInput(input Input) error {
-	if !utf8.ValidString(input.Raw) || !utf8.ValidString(input.File) || input.Line < 0 || input.TookMillis < 0 || math.IsNaN(input.TookMillis) || math.IsInf(input.TookMillis, 0) {
+	if !utf8.ValidString(input.Raw) || !utf8.ValidString(input.File) || !utf8.ValidString(input.TraceID) || !utf8.ValidString(input.SpanID) || !utf8.ValidString(input.System) || !utf8.ValidString(input.Operation) || !utf8.ValidString(input.Collection) || input.Line < 0 || input.TookMillis < 0 || math.IsNaN(input.TookMillis) || math.IsInf(input.TookMillis, 0) {
 		return ErrInput
 	}
 	for _, value := range []*string{input.Connection, input.Request.URL, input.Request.IP, input.Request.UserID, input.Request.UserName} {
@@ -141,7 +141,26 @@ func (b *Builder) prepare(input Input, now time.Time) (*Record, error) {
 	request.UserName = copyValue(request.UserName)
 	connection := copyValue(input.Connection)
 	iso := timestamp(now)
-	return &Record{LastSeen: iso, SQL: sql, Took: Took{LastMillis: roundMillis(input.TookMillis), MaxMillis: roundMillis(input.TookMillis), ThresholdMillis: int64(b.threshold)}, At: At{File: b.relative(input.File), Line: input.Line, Connection: connection}, Context: Context{Env: b.config.Env, Project: b.config.Project, OccurredAt: iso}, Request: request}, nil
+	meta := map[string]any{}
+	if input.TraceID != "" {
+		meta["trace_id"] = input.TraceID
+	}
+	if input.SpanID != "" {
+		meta["span_id"] = input.SpanID
+	}
+	if input.System != "" {
+		meta["db.system"] = input.System
+	}
+	if input.Operation != "" {
+		meta["db.operation"] = input.Operation
+	}
+	if input.Collection != "" {
+		meta["db.collection"] = input.Collection
+	}
+	if len(meta) == 0 {
+		meta = nil
+	}
+	return &Record{LastSeen: iso, SQL: sql, Took: Took{LastMillis: roundMillis(input.TookMillis), MaxMillis: roundMillis(input.TookMillis), ThresholdMillis: int64(b.threshold)}, At: At{File: b.relative(input.File), Line: input.Line, Connection: connection}, Context: Context{Env: b.config.Env, Project: b.config.Project, OccurredAt: iso}, Request: request, Meta: meta}, nil
 }
 func (b *Builder) Build(input Input, now time.Time) (*Record, error) {
 	record, err := b.prepare(input, now)
@@ -173,6 +192,18 @@ func (b *Builder) Refresh(existing Record, input Input, now time.Time, overflow 
 	existing.At = latest.At
 	existing.Context = latest.Context
 	existing.Request = latest.Request
+	if latest.Meta != nil {
+		// Keep the latest sampled trace as the record's correlation hint; the
+		// hash still aggregates every occurrence of the same SQL shape. Merge
+		// rather than replace so buffer-owned updated_at survives a refresh.
+		if existing.Meta == nil {
+			existing.Meta = latest.Meta
+		} else {
+			for key, value := range latest.Meta {
+				existing.Meta[key] = value
+			}
+		}
+	}
 	if existing.Daily.Date == now.Format("2006-01-02") {
 		existing.Daily.Count++
 	} else {

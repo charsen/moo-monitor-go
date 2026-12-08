@@ -11,6 +11,8 @@ import (
 	"math"
 	"net"
 	"net/http"
+
+	"go.opentelemetry.io/otel/propagation"
 	"net/url"
 	"strings"
 	"time"
@@ -181,6 +183,9 @@ func (c *HTTPClient) post(ctx context.Context, path string, body []byte, attempt
 		}
 		request.Header.Set("Accept", "application/json")
 		request.Header.Set("Content-Type", "application/json")
+		// Propagate the current trace to Cloud when sync runs inside a traced
+		// command/job; a context without an active span injects nothing.
+		propagation.TraceContext{}.Inject(ctx, propagation.HeaderCarrier(request.Header))
 		if c.disableRetries {
 			request.GetBody = nil
 		}

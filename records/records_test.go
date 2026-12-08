@@ -293,7 +293,7 @@ func TestRuntimeSnapshotBoundaries(t *testing.T) {
 	if got, err := builder.Refresh(overflowing, snapshot, now, 0); err == nil || got != nil {
 		t.Fatal("daily overflow")
 	}
-	for source, want := range map[string]int{"queue_failed": 30, "schedule_exit": 28, "http_5xx": 25, "log_context": 20, "log_message": 15, "reportable": 10, "custom": 0} {
+	for source, want := range map[string]int{"queue_failed": 30, "schedule_exit": 28, "http_5xx": 25, "otel_span": 24, "log_context": 20, "log_message": 15, "reportable": 10, "custom": 0} {
 		if SourceRank(source) != want {
 			t.Fatal("source rank")
 		}

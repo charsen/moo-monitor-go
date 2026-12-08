@@ -19,6 +19,11 @@ type Input struct {
 	Line        int
 	Connection  *string
 	Request     Request
+	// TraceID/SpanID correlate the record with the Host's OpenTelemetry trace.
+	// System/Operation/Collection come from the DB span. All five are optional
+	// display metadata and never participate in the query hash.
+	TraceID, SpanID               string
+	System, Operation, Collection string
 }
 type Request struct {
 	Method   string  `json:"method" yaml:"method"`

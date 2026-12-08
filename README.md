@@ -7,6 +7,7 @@
 ## 维护入口
 
 - [全业务范围与复现计划](docs/port-plan.md)、[执行队列](docs/execution-queue.md)。
+- [OpenTelemetry 协作边界](docs/otel-integration.md)：trace/span 关联、span 驱动慢查询的分阶段计划。
 - [PHP 源码清单](docs/php-surface-inventory.md)。
 - [同步、HTTP 与采集契约](docs/contracts/README.md)。
 
