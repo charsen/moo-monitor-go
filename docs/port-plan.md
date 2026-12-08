@@ -36,7 +36,7 @@
 
 ## 实际调用链与所有权
 
-Host MonitorServiceProvider先按配置构造本地Runtime，日志stack保原native sink；HTTP只加原中间件，Collector不自建网络任务。Slow只观察业务原实例，DB_PRELOAD_CONNECTIONS是独立业务预热，不能因监控启用而额外造池。框架原Schema/Seeder/默认连接生命周期仍可能初始化默认DB，不能宣称整个Host零连接。
+Host monitor package 先按配置构造本地 Runtime，日志 stack 保原 native sink；HTTP 只加原中间件，Collector 不自建网络任务。Slow只观察业务原实例，DB_PRELOAD_CONNECTIONS是独立业务预热，不能因监控启用而额外造池。框架原Schema/Seeder/默认连接生命周期仍可能初始化默认DB，不能宣称整个Host零连接。
 
 已知Host shutdown顺序先停业务HTTP/queue/schedule等，再WorkBench自有reader、CloudPushOwner，最后Monitor Buffer/Source/Crash；优先级属于当前已知owners，不扩为任意第三方契约。Laravel Go HTTP包装对象不跨后台I/O保存；HTTP调用者取原生ctx.Context()，其中values仅浅复制，可变数据及资源生命周期仍由调用方负责。
 
