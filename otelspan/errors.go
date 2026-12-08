@@ -38,13 +38,14 @@ type ErrorProcessor struct {
 	logger   *slog.Logger
 	timeout  time.Duration
 
-	queue  chan errorJob
-	stop   chan struct{}
-	done   chan struct{}
-	closed bool
-	mu     sync.RWMutex
-	once   sync.Once
-	drops  atomic.Uint64
+	queue    chan errorJob
+	stop     chan struct{}
+	done     chan struct{}
+	closed   bool
+	mu       sync.RWMutex
+	once     sync.Once
+	dropOnce sync.Once
+	drops    atomic.Uint64
 
 	flushMu sync.Mutex
 	pending int
@@ -121,6 +122,9 @@ func (p *ErrorProcessor) enqueue(job errorJob) {
 		p.pending++
 	default:
 		p.drops.Add(1)
+		p.dropOnce.Do(func() {
+			p.logger.Warn("monitor failed-span queue full; dropping samples", "queue", cap(p.queue))
+		})
 	}
 	p.flushMu.Unlock()
 }
