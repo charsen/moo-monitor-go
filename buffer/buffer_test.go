@@ -875,7 +875,11 @@ func TestBufferListSortsParsedTimestamps(t *testing.T) {
 	if err := buffer.writeRecord("open", *corrupt); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := buffer.List(context.Background(), "all", 10); err == nil {
-		t.Fatal("corrupt timestamp accepted by list")
+	rows, err = buffer.List(context.Background(), "all", 10)
+	if err != nil || len(rows) != 1 || rows[0].Hash != newerHash {
+		t.Fatalf("one bad timestamp hid healthy rows: %+v err=%v", rows, err)
+	}
+	if skipped := buffer.SkippedRecords(); skipped != 1 {
+		t.Fatalf("skipped counter=%d", skipped)
 	}
 }

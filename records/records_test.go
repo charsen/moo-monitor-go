@@ -262,18 +262,6 @@ func TestRuntimeSnapshotBoundaries(t *testing.T) {
 	if noBase.relPath("/outside/fake.php") != "/outside/fake.php" {
 		t.Fatal("omitted base changed path")
 	}
-	negative := -2
-	negativeBuilder, err := New(Config{TraceMaxBytes: &negative})
-	if err != nil {
-		t.Fatal(err)
-	}
-	truncated, err := negativeBuilder.Build(Snapshot{Trace: Trace{Full: "abcdef"}}, now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if truncated.Trace.Full != "abcd\n... (truncated)" {
-		t.Fatal("negative trace limit")
-	}
 	bad := snapshot
 	bad.Payload = map[string]any{"bad": 1}
 	if got, err := builder.Build(bad, now); err == nil || got != nil {
@@ -304,6 +292,45 @@ func TestRuntimeSnapshotBoundaries(t *testing.T) {
 	changed.Previous = nil
 	if builder.Hash(changed) != builder.Hash(snapshot.Exception) {
 		t.Fatal("nonidentity fields affected hash")
+	}
+}
+
+func TestNewConfigValidation(t *testing.T) {
+	zero, negative := 0, -1
+	cases := []struct {
+		name    string
+		config  Config
+		message string
+	}{
+		{"zero-trace", Config{TraceMaxBytes: &zero}, "trace max bytes"},
+		{"negative-trace", Config{TraceMaxBytes: &negative}, "trace max bytes"},
+		{"negative-string", Config{StringMaxChars: &negative}, "string max chars"},
+		{"invalid-base-path", Config{BasePath: string([]byte{0xff})}, "base path"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			builder, err := New(tc.config)
+			if err == nil || builder != nil || !strings.Contains(err.Error(), tc.message) {
+				t.Fatalf("config accepted or error text wrong: builder=%v err=%v", builder, err)
+			}
+		})
+	}
+	// Zero StringMaxChars is valid and means every non-empty payload string is
+	// replaced by its length marker, not that the limit is disabled.
+	builder, err := New(Config{StringMaxChars: &zero})
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, err := builder.Build(Snapshot{Request: Request{Method: "POST"}, Payload: map[string]any{"note": "abc"}}, time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := json.Marshal(record.Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(payload), "+3 chars") {
+		t.Fatalf("zero string cap not applied: %s", payload)
 	}
 }
 

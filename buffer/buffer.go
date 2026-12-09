@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"gitee.com/charsen/moo-monitor-go/records"
@@ -46,6 +47,9 @@ type store[R, S, V any] struct {
 	// Tests inject at real file-operation boundaries; no public failure switches.
 	fault     func(string) error
 	writeTest func(*os.File, []byte) (int, error)
+	// skippedList counts rows List could not timestamp; corruption isolation is
+	// observable without failing the whole listing.
+	skippedList atomic.Uint64
 }
 
 type Row struct {

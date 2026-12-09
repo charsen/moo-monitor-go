@@ -20,6 +20,10 @@ import (
 const stateFile = "sync-runtimes.json"
 const lockFile = ".sync-runtimes.lock"
 
+// maxStateFileBytes bounds private ledger reads. The ledger is local control
+// state, not record data; a larger file is corruption or a tampering attempt.
+const maxStateFileBytes = 32 << 20
+
 type Confirmed struct {
 	Digest    string `json:"digest"`
 	Timestamp string `json:"timestamp"`
@@ -108,15 +112,12 @@ func (s *synchronizer[R]) lock() (*flock.Flock, bool, error) {
 }
 func (s *synchronizer[R]) load() (state, error) {
 	empty := state{Version: 1, Confirmed: map[string]Confirmed{}}
-	if err := s.safe(s.stateName, true); err != nil {
+	data, present, err := s.readStateFile(s.stateName)
+	if err != nil {
 		return state{}, err
 	}
-	data, err := s.root.ReadFile(s.stateName)
-	if errors.Is(err, os.ErrNotExist) {
+	if !present {
 		return empty, nil
-	}
-	if err != nil {
-		return state{}, errors.New("cannot read sync state")
 	}
 	if !utf8.Valid(data) || !uniqueStateKeys(data) {
 		return state{}, errors.New("invalid sync state UTF-8")
@@ -165,6 +166,26 @@ func (s *synchronizer[R]) load() (state, error) {
 		}
 	}
 	return result, nil
+}
+
+// readStateFile checks the private-file policy and the byte budget before
+// ReadFile, so a damaged ledger cannot force an unbounded allocation.
+func (s *synchronizer[R]) readStateFile(name string) ([]byte, bool, error) {
+	info, err := s.root.Lstat(name)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	if err != nil || !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0077 != 0 {
+		return nil, false, errors.New("unsafe sync state file")
+	}
+	if info.Size() > maxStateFileBytes {
+		return nil, false, errors.New("sync state file exceeds size limit")
+	}
+	data, err := s.root.ReadFile(name)
+	if err != nil {
+		return nil, false, errors.New("cannot read sync state")
+	}
+	return data, true, nil
 }
 
 func (s *synchronizer[R]) save(value state) error {
