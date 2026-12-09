@@ -20,13 +20,22 @@ type HTTPIdentity struct {
 type HTTP struct {
 	collector *capture.Collector
 	identity  func(context.Context) HTTPIdentity
+	onError   OnError
+	state     *handlerState
 }
 
 func NewHTTP(collector *capture.Collector, identity func(context.Context) HTTPIdentity) (*HTTP, error) {
+	return NewHTTPWithError(collector, identity, nil)
+}
+
+// NewHTTPWithError keeps capture failures observable without changing the
+// response returned to Laravel. Consumers that need diagnostics can supply a
+// bounded callback; Status() always records the counters.
+func NewHTTPWithError(collector *capture.Collector, identity func(context.Context) HTTPIdentity, onError OnError) (*HTTP, error) {
 	if collector == nil {
 		return nil, capture.ErrCaptureInput
 	}
-	return &HTTP{collector: collector, identity: identity}, nil
+	return &HTTP{collector: collector, identity: identity, onError: onError, state: &handlerState{}}, nil
 }
 
 func (h *HTTP) Handle(req *web.Request, next web.Next) (response *web.Response) {
@@ -48,12 +57,24 @@ func (h *HTTP) capturePanic(req *web.Request, value any) {
 	if !ok {
 		event = errors.New("HTTP panic")
 	}
-	_, _ = h.collector.Capture(req.Context(), event, h.options(req, "http_panic", 500))
+	if _, err := h.collector.Capture(req.Context(), event, h.options(req, "http_panic", 500)); err != nil {
+		h.diagnose(req.Context(), Diagnostic{Stage: "http_panic", Failure: ErrCapture})
+	}
 }
 
 func (h *HTTP) captureStatus(req *web.Request, status int) {
 	event := errors.New("HTTP response status " + statusText(status))
-	_, _ = h.collector.Capture(req.Context(), event, h.options(req, "http_5xx", status))
+	if _, err := h.collector.Capture(req.Context(), event, h.options(req, "http_5xx", status)); err != nil {
+		h.diagnose(req.Context(), Diagnostic{Stage: "http_5xx", Failure: ErrCapture})
+	}
+}
+
+func (h *HTTP) diagnose(ctx context.Context, diagnostic Diagnostic) {
+	reportDiagnostic(h.state, h.onError, ctx, diagnostic)
+}
+
+func (h *HTTP) Status() Status {
+	return readStatus(h.state)
 }
 
 func (h *HTTP) options(req *web.Request, source string, status int) capture.Options {

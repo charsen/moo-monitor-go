@@ -62,7 +62,7 @@ func NewPusher(runtime *buffer.Buffer, slow *buffer.SlowBuffer, client PushClien
 	if client == nil || (!config.Runtimes && !config.SlowSQL) || config.Timeout <= 0 {
 		return nil, ErrPushConfig
 	}
-	if config.BatchSize != nil && *config.BatchSize < 1 {
+	if config.BatchSize != nil && (*config.BatchSize < 1 || *config.BatchSize > maxBatchSize) {
 		return nil, ErrPushConfig
 	}
 	// Flags govern transport. Disabled sources remain readable when their local

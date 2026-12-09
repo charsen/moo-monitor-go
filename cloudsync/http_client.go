@@ -28,6 +28,7 @@ var (
 	ErrHTTPStatus       = errors.New("Cloud HTTP status rejected")
 	ErrHTTPReceipt      = errors.New("Cloud HTTP receipt rejected")
 	ErrResponseTooLarge = errors.New("Cloud HTTP response too large")
+	ErrRequestTooLarge  = errors.New("Cloud HTTP request too large")
 )
 
 type HTTPConfig struct {
@@ -35,7 +36,10 @@ type HTTPConfig struct {
 	Timeout          time.Duration
 	VerifyTLS        *bool
 	MaxResponseBytes int64
-	Client           *http.Client
+	// MaxRequestBytes bounds one encoded intake body. Zero uses 16 MiB; a
+	// single record larger than the bound fails locally before any HTTP call.
+	MaxRequestBytes int64
+	Client          *http.Client
 	// DisableRetries disables the common intake/discard/heartbeat POST retry loop
 	// and request-body replay. Owned transports also disable connection reuse. False preserves
 	// mature CLI/owner behavior; borrowed transport internals remain caller-owned.
@@ -62,6 +66,7 @@ type HTTPClient struct {
 	client           *http.Client
 	owned            *http.Transport
 	maxResponseBytes int64
+	maxRequestBytes  int64
 	disableRetries   bool
 }
 
@@ -88,6 +93,13 @@ func NewHTTPClient(config HTTPConfig) (*HTTPClient, error) {
 	if limit < 1 || limit == math.MaxInt64 {
 		return nil, ErrHTTPConfig
 	}
+	requestLimit := config.MaxRequestBytes
+	if requestLimit == 0 {
+		requestLimit = 16 << 20
+	}
+	if requestLimit < 1 || requestLimit == math.MaxInt64 {
+		return nil, ErrHTTPConfig
+	}
 	if config.Client != nil && config.VerifyTLS != nil {
 		return nil, ErrHTTPConfig
 	} // Borrowed transport owns its TLS policy.
@@ -108,7 +120,7 @@ func NewHTTPClient(config HTTPConfig) (*HTTPClient, error) {
 	client.Timeout = timeout
 	client.Jar = nil // This API authenticates in the body, never through unrelated borrowed cookies.
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &HTTPClient{baseURL: strings.TrimRight(base.String(), "/"), token: config.Token, client: &client, owned: owned, maxResponseBytes: limit, disableRetries: config.DisableRetries}, nil
+	return &HTTPClient{baseURL: strings.TrimRight(base.String(), "/"), token: config.Token, client: &client, owned: owned, maxResponseBytes: limit, maxRequestBytes: requestLimit, disableRetries: config.DisableRetries}, nil
 }
 
 // CloseIdleConnections only touches the transport created by this SDK, never a borrowed owner.
@@ -126,6 +138,9 @@ func (c *HTTPClient) Send(ctx context.Context, batch []buffer.Snapshot) (Receipt
 	if err != nil {
 		return Receipt{}, &HTTPError{Operation: "runtime intake", category: ErrWire, cause: err}
 	}
+	if err := c.checkRequestSize("runtime intake", body); err != nil {
+		return Receipt{}, err
+	}
 	data, status, attempt, err := c.post(ctx, runtimeIntakePath, body, 3, 200*time.Millisecond)
 	if err != nil {
 		return Receipt{}, err
@@ -135,6 +150,13 @@ func (c *HTTPClient) Send(ctx context.Context, batch []buffer.Snapshot) (Receipt
 		return Receipt{}, &HTTPError{Operation: "runtime intake", Status: status, Attempt: attempt, category: ErrHTTPReceipt, cause: err}
 	}
 	return receipt, nil
+}
+
+func (c *HTTPClient) checkRequestSize(operation string, body []byte) error {
+	if int64(len(body)) > c.maxRequestBytes {
+		return &HTTPError{Operation: operation, category: ErrRequestTooLarge}
+	}
+	return nil
 }
 
 // DiscardLocalNoise only sends the Cloud protocol. It never deletes local buffer state.

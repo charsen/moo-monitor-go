@@ -213,13 +213,17 @@ func (b *Builder) Refresh(existing Record, input Input, now time.Time, overflow 
 }
 
 // SanitizeStoredSQL applies the same storage policy to native queries and imported text.
+// RawBytes keeps the original prepared SQL length before masking/truncation;
+// LastBytes keeps the masked but not yet truncated rendered SQL length, matching
+// the PHP recorder contract (raw_bytes and last_bytes describe the source text).
 func (b *Builder) SanitizeStoredSQL(raw, last string) (SQL, error) {
 	if !utf8.ValidString(raw) || !utf8.ValidString(last) {
 		return SQL{}, ErrInput
 	}
-	raw = b.masker.MaskSecrets(b.masker.MaskSensitiveSQL(raw))
-	last = b.masker.MaskSecrets(b.masker.MaskSensitiveSQL(last))
-	return SQL{Raw: capSQL(raw), Last: capSQL(last), RawBytes: int64(len(raw)), LastBytes: int64(len(last))}, nil
+	rawBytes := int64(len(raw))
+	maskedRaw := b.masker.MaskSecrets(b.masker.MaskSensitiveSQL(raw))
+	maskedLast := b.masker.MaskSecrets(b.masker.MaskSensitiveSQL(last))
+	return SQL{Raw: capSQL(maskedRaw), Last: capSQL(maskedLast), RawBytes: rawBytes, LastBytes: int64(len(maskedLast))}, nil
 }
 
 // MaxRenderedSQLBytes bounds an explicitly rendered display before masking/capping.

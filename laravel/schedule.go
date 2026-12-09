@@ -26,7 +26,9 @@ func (h *Handler) Scheduled(name string, callback func(context.Context) error) f
 				options.EventID = "scheduled:" + name
 			}
 		}
-		_, _ = h.collector.Capture(capture.InternalContext(ctx), failure, options)
+		if _, err := h.collector.Capture(capture.InternalContext(ctx), failure, options); err != nil {
+			h.diagnose(ctx, Diagnostic{Stage: "schedule_exit", Failure: ErrCapture})
+		}
 		return failure
 	}
 }

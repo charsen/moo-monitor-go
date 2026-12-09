@@ -26,7 +26,9 @@ var (
 )
 
 type Config struct {
-	Root, Scope       string
+	Root, Scope string
+	// MaxOpen 0 rejects every new record. DailyCap 0 disables the daily cap.
+	// Negative values are rejected so a typo cannot silently disable a limit.
 	MaxOpen, DailyCap *int
 }
 
@@ -83,6 +85,12 @@ func newStore[R, S, V any](config Config, builder family[R, S, V], stem string) 
 	}
 	if builder == nil || !filepath.IsAbs(config.Root) {
 		return nil, errors.New("buffer requires builder and absolute private root")
+	}
+	if config.MaxOpen != nil && *config.MaxOpen < 0 {
+		return nil, errors.New("buffer MaxOpen cannot be negative")
+	}
+	if config.DailyCap != nil && *config.DailyCap < 0 {
+		return nil, errors.New("buffer DailyCap cannot be negative")
 	}
 	info, err := os.Lstat(config.Root)
 	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0077 != 0 {

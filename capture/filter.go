@@ -13,8 +13,15 @@ func (c *Collector) shouldSkip(event error, options Options) bool {
 	if cli && c.filter.SkipCLIExperiment && options.CLIExperiment {
 		return true
 	}
-	current := event
-	for inspected := 0; current != nil && inspected < 8; inspected++ {
+	// error chains may branch through errors.Join; walk a bounded queue instead
+	// of only the single Unwrap() error chain.
+	queue := []error{event}
+	for inspected := 0; len(queue) > 0 && inspected < 8; inspected++ {
+		current := queue[0]
+		queue = queue[1:]
+		if current == nil {
+			continue
+		}
 		if status, ok := current.(HTTPStatusCoder); ok {
 			code := status.HTTPStatusCode()
 			return code >= 100 && code <= 599 && code < 500
@@ -24,11 +31,10 @@ func (c *Collector) shouldSkip(event error, options Options) bool {
 				return true
 			}
 		}
-		single, ok := current.(interface{ Unwrap() error })
-		if !ok {
-			return false
+		queue = append(queue, unwrap(current)...)
+		if len(queue) > 32 {
+			queue = queue[:32]
 		}
-		current = single.Unwrap()
 	}
 	return false
 }

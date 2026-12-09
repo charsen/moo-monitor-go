@@ -490,3 +490,20 @@ func TestHTTPSyncMixedReceipts(t *testing.T) {
 		t.Fatal("HTTP anchors repeated", calls, err)
 	}
 }
+
+func TestHTTPRequestSizeLimit(t *testing.T) {
+	batch := oneHTTPBatch(t)
+	requests := 0
+	client := httpClient(t, HTTPConfig{BaseURL: "http://fixture.invalid", Token: fakeToken, MaxRequestBytes: 32, Client: &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		requests++
+		return nil, io.EOF
+	})}})
+	if _, err := client.Send(context.Background(), batch); !errors.Is(err, ErrRequestTooLarge) || requests != 0 {
+		t.Fatalf("request limit: requests=%d err=%v", requests, err)
+	}
+	for _, limit := range []int64{-1, math.MaxInt64} {
+		if client, err := NewHTTPClient(HTTPConfig{BaseURL: "http://fixture.invalid", Token: fakeToken, MaxRequestBytes: limit}); err == nil || client != nil {
+			t.Fatalf("invalid MaxRequestBytes accepted: %d", limit)
+		}
+	}
+}

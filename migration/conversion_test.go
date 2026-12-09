@@ -99,7 +99,9 @@ func TestConvertStrictAndSQLMask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(data), "fixed-import-private") || converted.SQL.RawBytes != int64(len(converted.SQL.Raw)) || converted.SQL.LastBytes != int64(len(converted.SQL.Last)) {
+	// raw_bytes is the original prepared SQL length before masking/truncation;
+	// last_bytes is the masked rendered SQL length before truncation.
+	if strings.Contains(string(data), "fixed-import-private") || converted.SQL.RawBytes != int64(len("select * from people where password='fixed-import-private-value'")) || converted.SQL.LastBytes != int64(len(converted.SQL.Last)) {
 		t.Fatal("import SQL bypassed shared mask/storage bytes")
 	}
 }

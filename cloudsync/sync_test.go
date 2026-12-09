@@ -517,3 +517,16 @@ func TestSyncPrivateStateIO(t *testing.T) {
 		})
 	}
 }
+
+func TestSyncBatchSizeBounds(t *testing.T) {
+	store := makeStore(t, privateRoot(t), "")
+	client := fakeClient(func(_ context.Context, batch []buffer.Snapshot) (Receipt, error) {
+		return saved(batch), nil
+	})
+	for _, size := range []int{0, -1, maxBatchSize + 1} {
+		syncer, err := New(store, client, Config{BatchSize: &size})
+		if err == nil || syncer != nil {
+			t.Fatalf("batch size %d accepted", size)
+		}
+	}
+}

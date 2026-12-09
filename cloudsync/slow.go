@@ -47,6 +47,9 @@ func (c *HTTPClient) SendSlow(ctx context.Context, batch []buffer.SlowSnapshot) 
 	if err != nil {
 		return Receipt{}, &HTTPError{Operation: "slow-query intake", category: ErrWire, cause: err}
 	}
+	if err := c.checkRequestSize("slow-query intake", body); err != nil {
+		return Receipt{}, err
+	}
 	data, status, attempt, err := c.post(ctx, slowIntakePath, body, 3, 200*time.Millisecond)
 	if err != nil {
 		return Receipt{}, err
