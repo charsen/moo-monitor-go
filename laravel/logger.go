@@ -244,14 +244,16 @@ func mergeContextMeta(meta map[string]any, ctx context.Context) {
 	if ctx == nil || meta == nil {
 		return
 	}
-	attrs := log.Attrs(ctx)
-	if len(attrs) == 0 {
-		return
-	}
+	// request_id belongs to every request, even when no log.With attributes
+	// were attached; do not let the empty-attrs fast path drop it.
 	if requestID := web.RequestID(ctx); requestID != "" {
 		if _, exists := meta["request_id"]; !exists {
 			meta["request_id"] = truncateMetaString(requestID)
 		}
+	}
+	attrs := log.Attrs(ctx)
+	if len(attrs) == 0 {
+		return
 	}
 	for _, attr := range attrs[:min(len(attrs), maxContextAttrs)] {
 		if attr.Key == "" || reservedMetaKey(attr.Key) {

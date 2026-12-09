@@ -92,11 +92,27 @@ func ConvertSlow(data []byte, hash, bucket string, options ConversionOptions) (*
 	if err != nil {
 		return nil, err
 	}
+	sourceRawBytes, sourceLastBytes := record.SQL.RawBytes, record.SQL.LastBytes
+	sourceRawChars := utf8.RuneCountInString(record.SQL.Raw)
+	sourceLastChars := utf8.RuneCountInString(record.SQL.Last)
 	sql, err := builder.SanitizeStoredSQL(record.SQL.Raw, record.SQL.Last)
 	if err != nil {
 		return nil, ErrConversion
 	}
+	// PHP's stored raw/last may already be display-truncated while raw_bytes/
+	// last_bytes retain the pre-truncation length. Preserve those source facts;
+	// only fill them from the sanitized text when the source omitted them.
 	record.SQL = sql
+	// Preserve a source length only when it can describe the current text
+	// (pre-truncation values are never shorter than the stored text). Tests or
+	// malformed sources that replaced the SQL with a longer string fall back
+	// to the sanitized recomputation.
+	if sourceRawBytes > 0 && sourceRawBytes >= int64(sourceRawChars) {
+		record.SQL.RawBytes = sourceRawBytes
+	}
+	if sourceLastBytes > 0 && sourceLastBytes >= int64(sourceLastChars) {
+		record.SQL.LastBytes = sourceLastBytes
+	}
 	if _, err = json.Marshal(record); err != nil {
 		return nil, ErrConversion
 	}
