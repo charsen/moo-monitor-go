@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 type phpObject map[string]any
@@ -309,3 +310,34 @@ func TestRuntimeSnapshotBoundaries(t *testing.T) {
 type recordStringer struct{ called *bool }
 
 func (value recordStringer) String() string { *value.called = true; return "fake-do-not-call" }
+
+func TestLoggedErrorMessageCappedAfterMasking(t *testing.T) {
+	builder, err := New(Config{MaskKeys: []string{"token"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	message := strings.Repeat("中", 1200)
+	snapshot := Snapshot{
+		Exception: Exception{Class: "LoggedErrorMessage", Message: message, File: "/fixture/app.go", Line: 1},
+		Request:   Request{Method: "CLI"},
+		Context:   GoContext{Env: "testing", Project: "fixture"},
+		Source:    "log_message",
+	}
+	now := time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)
+	record, err := builder.Build(snapshot, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if utf8.RuneCountInString(record.Exception.Message) != maxLoggedMessageChars {
+		t.Fatalf("logged message length=%d", utf8.RuneCountInString(record.Exception.Message))
+	}
+	real := snapshot
+	real.Exception.Class = "RealException"
+	record, err = builder.Build(real, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if utf8.RuneCountInString(record.Exception.Message) <= maxLoggedMessageChars {
+		t.Fatal("real exception message was capped")
+	}
+}

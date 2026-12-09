@@ -28,7 +28,7 @@ func TestExplicitFilters(t *testing.T) {
 		name, method     string
 		event            error
 		experiment, skip bool
-	}{{"http404", "GET", statusError(404), false, true}, {"http500", "POST", statusError(500), false, false}, {"wrapped404", "POST", fmt.Errorf("outer: %w", statusError(404)), false, true}, {"consoleCLI", "CLI", inputError{}, false, true}, {"consoleHTTP", "POST", inputError{}, false, false}, {"experimentCLI", "", errors.New("experiment"), true, true}, {"experimentHTTP", "POST", errors.New("experiment"), true, false}, {"join", "CLI", errors.Join(statusError(404), errors.New("real business failure")), false, false}, {"invalid-status-low", "GET", statusError(99), false, false}, {"invalid-status-high", "GET", statusError(600), false, false}, {"unknown", "CLI", errors.New("404 not a capability"), false, false}} {
+	}{{"http404", "GET", statusError(404), false, true}, {"http500", "POST", statusError(500), false, false}, {"wrapped404", "POST", fmt.Errorf("outer: %w", statusError(404)), false, true}, {"consoleCLI", "CLI", inputError{}, false, true}, {"consoleHTTP", "POST", inputError{}, false, false}, {"experimentCLI", "", errors.New("experiment"), true, true}, {"experimentHTTP", "POST", errors.New("experiment"), true, false}, {"join", "CLI", errors.Join(statusError(404), errors.New("real business failure")), false, true}, {"nested-join", "CLI", errors.Join(errors.New("outer"), errors.Join(statusError(404))), false, true}, {"invalid-status-low", "GET", statusError(99), false, false}, {"invalid-status-high", "GET", statusError(600), false, false}, {"unknown", "CLI", errors.New("404 not a capability"), false, false}} {
 		t.Run(tc.name, func(t *testing.T) {
 			collector, store := setup(t)
 			scope, _ := NewEventScope(1)

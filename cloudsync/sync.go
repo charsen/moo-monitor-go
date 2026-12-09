@@ -15,6 +15,11 @@ import (
 type Client interface {
 	Send(context.Context, []buffer.Snapshot) (Receipt, error)
 }
+
+// maxBatchSize bounds one intake batch so a caller cannot force an
+// unbounded JSON body or receipt slice. PHP defaults to 100.
+const maxBatchSize = 1000
+
 type Config struct{ BatchSize *int }
 type Rejected struct{ Hash, Reason string }
 type Result struct {
@@ -63,6 +68,9 @@ func New(store *buffer.Buffer, client Client, config Config) (*Syncer, error) {
 func newSynchronizer[R any](store snapshotStore[R], client snapshotClient[R], config Config, stateName, lockName string) (*synchronizer[R], error) {
 	if store == nil || client == nil {
 		return nil, errors.New("sync requires explicit buffer and client")
+	}
+	if config.BatchSize != nil && (*config.BatchSize < 1 || *config.BatchSize > maxBatchSize) {
+		return nil, ErrPushConfig
 	}
 	syncer, err := newStateAccess[R](store, stateName, lockName)
 	if err != nil {

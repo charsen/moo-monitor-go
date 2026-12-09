@@ -38,3 +38,22 @@ func TestHTTPCapturesOnly5xx(t *testing.T) {
 var _ = context.Background
 var _ = time.Now
 var _ = records.Request{}
+
+func TestHTTPDiagnosticsKeepResponseAndCountFailure(t *testing.T) {
+	collector, err := capture.New(&failingRecorder{}, capture.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stages := []string{}
+	middleware, err := NewHTTPWithError(collector, nil, func(_ context.Context, diagnostic Diagnostic) {
+		stages = append(stages, diagnostic.Stage)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := web.NewRequest(httptest.NewRequest("GET", "/broken", nil))
+	response := middleware.Handle(request, func(*web.Request) *web.Response { return &web.Response{Status: 503} })
+	if response.Status != 503 || middleware.Status().Failures != 1 || len(stages) != 1 || stages[0] != "http_5xx" {
+		t.Fatalf("diagnostics: response=%d status=%+v stages=%v", response.Status, middleware.Status(), stages)
+	}
+}

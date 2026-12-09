@@ -122,8 +122,9 @@ func TestSlowQuerySourceFixture(t *testing.T) {
 	wanted := source.Build
 	// Approved local safety differences, derived from source values through the already-tested masker.
 	masker, _ := mask.New(source.Keys)
+	rawBytes := int64(len(wanted.SQL.Raw))
 	wanted.SQL.Raw = masker.MaskSecrets(masker.MaskSensitiveSQL(wanted.SQL.Raw))
-	wanted.SQL.RawBytes = int64(len(wanted.SQL.Raw))
+	wanted.SQL.RawBytes = rawBytes
 	wanted.SQL.LastBytes = int64(len(wanted.SQL.Last))
 	if !reflect.DeepEqual(*built, wanted) {
 		t.Fatal("source build projection differs")
@@ -220,8 +221,45 @@ func TestSlowQuerySafetyAndFiltering(t *testing.T) {
 	if err != nil || strings.Contains(record.SQL.Raw, "fake-token-secret") || strings.Contains(record.SQL.Last, "fake-token-secret") {
 		t.Fatal("raw/last local safety failed")
 	}
+	if record.SQL.RawBytes != int64(len(input.Raw)) || record.SQL.LastBytes != int64(len(record.SQL.Last)) {
+		t.Fatalf("masked length leaked: raw_bytes=%d last_bytes=%d", record.SQL.RawBytes, record.SQL.LastBytes)
+	}
 	if record.Hash != builder.Hash(input) {
 		t.Fatal("mask changed identity")
+	}
+}
+
+func TestSanitizeStoredSQLReportsPreTruncationLengths(t *testing.T) {
+	builder, err := New(Config{Enabled: true, MaskKeys: []string{"token"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	masker, err := mask.New([]string{"token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := "select * from t where token='fake-token-secret' and id = ?"
+	last := "select * from t where token='fake-token-secret' and id = 42"
+	sql, err := builder.SanitizeStoredSQL(raw, last)
+	if err != nil {
+		t.Fatal(err)
+	}
+	maskedLast := masker.MaskSecrets(masker.MaskSensitiveSQL(last))
+	if sql.RawBytes != int64(len(raw)) || sql.LastBytes != int64(len(maskedLast)) {
+		t.Fatalf("pre-truncation lengths differ: raw_bytes=%d last_bytes=%d", sql.RawBytes, sql.LastBytes)
+	}
+	longRaw := "select ? /* " + strings.Repeat("x", 5000) + " */"
+	longLast := "select 1 /* " + strings.Repeat("y", 5000) + " */"
+	long, err := builder.SanitizeStoredSQL(longRaw, longLast)
+	if err != nil {
+		t.Fatal(err)
+	}
+	longMaskedLast := masker.MaskSecrets(masker.MaskSensitiveSQL(longLast))
+	if long.RawBytes != int64(len(longRaw)) || long.LastBytes != int64(len(longMaskedLast)) {
+		t.Fatalf("truncated lengths differ: raw_bytes=%d last_bytes=%d", long.RawBytes, long.LastBytes)
+	}
+	if utf8.RuneCountInString(long.Raw) != 4097 || !strings.HasSuffix(long.Raw, "…") {
+		t.Fatal("display cap changed")
 	}
 }
 

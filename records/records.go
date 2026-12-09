@@ -203,6 +203,11 @@ func (b *Builder) prepare(s Snapshot, now time.Time, existingMeta map[string]any
 	}
 	exception := s.Exception
 	exception.Message = b.doubleMask(exception.Message)
+	// Only synthesized log messages follow PHP's LoggedErrorMessage cap of
+	// 1024 characters. Real exception messages keep their original length.
+	if exception.Class == "LoggedErrorMessage" {
+		exception.Message = capLoggedMessage(exception.Message)
+	}
 	exception.File = b.relPath(exception.File)
 	exception.Previous = make([]Previous, 0, min(len(s.Exception.Previous), 3))
 	for _, previous := range s.Exception.Previous[:min(len(s.Exception.Previous), 3)] {
@@ -258,6 +263,15 @@ func (b *Builder) prepare(s Snapshot, now time.Time, existingMeta map[string]any
 	}
 	context.OccurredAt = timestamp
 	return &Record{LastSeen: timestamp, Exception: exception, Request: request, Context: context, Trace: trace, Snippet: snippet, Payload: payload, Meta: meta}, nil
+}
+
+const maxLoggedMessageChars = 1024
+
+func capLoggedMessage(message string) string {
+	if utf8.RuneCountInString(message) <= maxLoggedMessageChars {
+		return message
+	}
+	return string([]rune(message)[:maxLoggedMessageChars])
 }
 
 func copyString(value *string) *string {

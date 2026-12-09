@@ -832,3 +832,50 @@ func TestBufferIntentTypes(t *testing.T) {
 		})
 	}
 }
+
+func TestBufferRejectsNegativeLimits(t *testing.T) {
+	root := privateTemp(t)
+	builder := testBuilder(t)
+	negative := -1
+	for name, config := range map[string]Config{
+		"max-open":  {Root: root, MaxOpen: &negative},
+		"daily-cap": {Root: root, DailyCap: &negative},
+	} {
+		buffer, err := New(config, builder)
+		if err == nil || buffer != nil {
+			t.Fatalf("%s accepted negative limit", name)
+		}
+	}
+	zero := 0
+	buffer, err := New(Config{Root: root, MaxOpen: &zero}, builder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer buffer.Close()
+	if _, err := buffer.Record(context.Background(), testSnapshot(), testNow); !errors.Is(err, ErrFull) {
+		t.Fatalf("zero MaxOpen did not block new records: %v", err)
+	}
+}
+
+func TestBufferListSortsParsedTimestamps(t *testing.T) {
+	buffer := openBuffer(t, privateTemp(t), "", 0, 10)
+	older := testSnapshot()
+	olderTime := time.Date(2026, 10, 29, 10, 0, 0, 0, time.FixedZone("plus8", 8*3600))
+	newer := testSnapshot()
+	newer.Exception.Line++
+	newerTime := time.Date(2026, 10, 29, 9, 30, 0, 0, time.UTC) // 17:30 at +08:00
+	olderHash := mustRecord(t, buffer, older, olderTime)
+	newerHash := mustRecord(t, buffer, newer, newerTime)
+	rows, err := buffer.List(context.Background(), "all", 10)
+	if err != nil || len(rows) != 2 || rows[0].Hash != newerHash || rows[1].Hash != olderHash {
+		t.Fatalf("timezone ordering wrong: %+v err=%v", rows, err)
+	}
+	corrupt := getRecord(t, buffer, olderHash)
+	corrupt.LastSeen = "not-a-timestamp"
+	if err := buffer.writeRecord("open", *corrupt); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := buffer.List(context.Background(), "all", 10); err == nil {
+		t.Fatal("corrupt timestamp accepted by list")
+	}
+}

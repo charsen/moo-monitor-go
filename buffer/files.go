@@ -10,6 +10,7 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"time"
 )
 
 func ensureDirectory(root *os.Root, name string) error {
@@ -240,7 +241,7 @@ func (b *store[R, S, V]) count(status string) (int, error) {
 func (b *store[R, S, V]) list(status string, limit int) ([]V, error) {
 	type datedRow struct {
 		value    V
-		lastSeen string
+		lastSeen time.Time
 	}
 	rows := []datedRow{}
 	for _, bucket := range buckets {
@@ -260,10 +261,16 @@ func (b *store[R, S, V]) list(status string, limit int) ([]V, error) {
 				return nil, errors.New("buffer record disappeared while locked")
 			}
 			state := b.builder.State(*record)
-			rows = append(rows, datedRow{value: b.builder.Row(bucket, *record), lastSeen: state.LastSeen})
+			// Compare parsed instants, not ISO strings: records may carry
+			// different UTC offsets and still represent the same timeline.
+			lastSeen, err := time.Parse(time.RFC3339Nano, state.LastSeen)
+			if err != nil {
+				return nil, errors.New("invalid buffer record timestamp")
+			}
+			rows = append(rows, datedRow{value: b.builder.Row(bucket, *record), lastSeen: lastSeen})
 		}
 	}
-	sort.SliceStable(rows, func(i, j int) bool { return rows[i].lastSeen > rows[j].lastSeen })
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].lastSeen.After(rows[j].lastSeen) })
 	if limit < 0 {
 		limit = max(0, len(rows)+limit)
 	}
