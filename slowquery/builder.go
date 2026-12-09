@@ -220,10 +220,13 @@ func (b *Builder) SanitizeStoredSQL(raw, last string) (SQL, error) {
 	if !utf8.ValidString(raw) || !utf8.ValidString(last) {
 		return SQL{}, ErrInput
 	}
-	rawBytes := int64(len(raw))
+	// PHP's SqlSlowRecorder::strLen uses mb_strlen when available; count
+	// characters rather than UTF-8 bytes so raw_bytes/last_bytes match the
+	// legacy contract for multibyte SQL.
+	rawBytes := int64(utf8.RuneCountInString(raw))
 	maskedRaw := b.masker.MaskSecrets(b.masker.MaskSensitiveSQL(raw))
 	maskedLast := b.masker.MaskSecrets(b.masker.MaskSensitiveSQL(last))
-	return SQL{Raw: capSQL(maskedRaw), Last: capSQL(maskedLast), RawBytes: rawBytes, LastBytes: int64(len(maskedLast))}, nil
+	return SQL{Raw: capSQL(maskedRaw), Last: capSQL(maskedLast), RawBytes: rawBytes, LastBytes: int64(utf8.RuneCountInString(maskedLast))}, nil
 }
 
 // MaxRenderedSQLBytes bounds an explicitly rendered display before masking/capping.

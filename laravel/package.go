@@ -13,10 +13,19 @@ import (
 // getter because the monitor runtime is created before packages register.
 type Package struct {
 	collector func() *capture.Collector
+	onError   OnError
 }
 
 func NewPackage(collector func() *capture.Collector) *Package {
 	return &Package{collector: collector}
+}
+
+// WithError installs the bounded diagnostic observer used by both the log
+// handler and the HTTP middleware. Without it the adapter remains functional
+// but observation failures are only counted internally.
+func (p *Package) WithError(onError OnError) *Package {
+	p.onError = onError
+	return p
 }
 
 func (p *Package) Register(app *laravel.Registrar) error {
@@ -28,7 +37,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		if collector == nil {
 			return next
 		}
-		handler, err := NewHandler(collector, next, nil)
+		handler, err := NewHandler(collector, next, p.onError)
 		if err != nil {
 			return next
 		}
@@ -42,7 +51,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		if collector == nil {
 			return
 		}
-		http, err := NewHTTP(collector, nil)
+		http, err := NewHTTPWithError(collector, nil, p.onError)
 		if err != nil {
 			return
 		}

@@ -200,8 +200,8 @@ func TestSlowQuerySafetyAndFiltering(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !utf8.ValidString(built.SQL.Raw) || built.SQL.RawBytes != int64(len(original)) {
-			t.Fatal("safe UTF8 byte length differs")
+		if !utf8.ValidString(built.SQL.Raw) || built.SQL.RawBytes != int64(utf8.RuneCount(original)) {
+			t.Fatal("safe UTF8 character length differs")
 		}
 		expected := utf8.RuneCount(original)
 		if expected > 4096 {
