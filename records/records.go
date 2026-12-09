@@ -14,9 +14,12 @@ import (
 )
 
 type Config struct {
-	MaskKeys         []string
-	BasePath         string
-	TraceMaxBytes    *int
+	MaskKeys []string
+	BasePath string
+	// TraceMaxBytes limits Trace.Full and must be positive. The default is 64 KiB.
+	TraceMaxBytes *int
+	// StringMaxChars limits each payload string and must be non-negative. The
+	// default is 200; zero keeps only the length marker for every non-empty string.
 	StringMaxChars   *int
 	AppFramePrefixes []string
 }
@@ -132,8 +135,14 @@ func New(config Config) (*Builder, error) {
 	if config.AppFramePrefixes != nil {
 		builder.prefixes = append([]string{}, config.AppFramePrefixes...)
 	}
+	if builder.traceMaxBytes <= 0 {
+		return nil, fmt.Errorf("trace max bytes must be positive")
+	}
+	if builder.stringMaxChars < 0 {
+		return nil, fmt.Errorf("string max chars cannot be negative")
+	}
 	if !utf8.ValidString(config.BasePath) {
-		return nil, fmt.Errorf("invalid record path or trace limit")
+		return nil, fmt.Errorf("invalid record base path")
 	}
 	for _, prefix := range builder.prefixes {
 		if !utf8.ValidString(prefix) {
@@ -222,11 +231,7 @@ func (b *Builder) prepare(s Snapshot, now time.Time, existingMeta map[string]any
 	}
 	full := b.doubleMask(s.Trace.Full)
 	if len(full) > b.traceMaxBytes {
-		end := b.traceMaxBytes
-		if end < 0 {
-			end = max(0, len(full)+end)
-		}
-		full = full[:end] + "\n... (truncated)"
+		full = full[:b.traceMaxBytes] + "\n... (truncated)"
 	}
 	trace := Trace{Full: full, Frames: []Frame{}}
 	for _, frame := range s.Trace.Frames {

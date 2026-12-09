@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"os"
 	"time"
 	"unicode/utf8"
 
@@ -84,15 +83,12 @@ func (s *synchronizer[R]) loadSuppression() (suppressionLedger, error) {
 	if err != nil {
 		return suppressionLedger{}, err
 	}
-	if err = s.safe(name, true); err != nil {
-		return suppressionLedger{}, err
-	}
-	data, err := s.root.ReadFile(name)
-	if errors.Is(err, os.ErrNotExist) {
-		return suppressionLedger{Version: 1, Entries: map[string]suppressedVersion{}}, nil
-	}
+	data, present, err := s.readStateFile(name)
 	if err != nil {
 		return suppressionLedger{}, errors.New("cannot read local suppression ledger")
+	}
+	if !present {
+		return suppressionLedger{Version: 1, Entries: map[string]suppressedVersion{}}, nil
 	}
 	return decodeSuppression(data)
 }

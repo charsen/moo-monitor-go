@@ -274,6 +274,34 @@ func TestSyncBadBatchAndState(t *testing.T) {
 	}
 }
 
+func TestStateFileSizeLimit(t *testing.T) {
+	store := makeStore(t, privateRoot(t), "")
+	add(t, store, 1, clock)
+	syncer := makeSync(t, store, fakeClient(func(ctx context.Context, batch []buffer.Snapshot) (Receipt, error) {
+		return saved(batch), nil
+	}))
+	for _, tc := range []struct {
+		name string
+		load func() error
+	}{
+		{stateFile, func() error { _, err := syncer.load(); return err }},
+		{runtimeSuppressionFile, func() error { _, err := syncer.loadSuppression(); return err }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := syncer.root.WriteFile(tc.name, []byte("{}"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			// Sparse truncate keeps the test cheap while exercising the real Stat path.
+			if err := os.Truncate(filepath.Join(syncer.path, tc.name), maxStateFileBytes+1); err != nil {
+				t.Fatal(err)
+			}
+			if err := tc.load(); err == nil {
+				t.Fatal("oversized ledger accepted")
+			}
+		})
+	}
+}
+
 func TestSyncStateFailureAtLeastOnce(t *testing.T) {
 	store := makeStore(t, privateRoot(t), "")
 	add(t, store, 1, clock)

@@ -6,11 +6,22 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path"
 	"sort"
 	"strings"
 	"time"
+)
+
+const (
+	// maxRecordFileBytes bounds one record/receipt file held in memory. Valid
+	// records stay far below this; a larger file is corruption and must not be
+	// read into the process.
+	maxRecordFileBytes = 32 << 20
+	// maxBucketEntries bounds one directory enumeration so Count/List cannot
+	// allocate an unbounded slice for a damaged or hostile bucket.
+	maxBucketEntries = 10000
 )
 
 func ensureDirectory(root *os.Root, name string) error {
@@ -105,6 +116,9 @@ func (b *store[R, S, V]) read(name string) ([]byte, bool, error) {
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, false, errors.New("cannot read buffer regular file")
 	}
+	if info.Size() > maxRecordFileBytes {
+		return nil, false, errors.New("buffer file exceeds size limit")
+	}
 	data, err := b.root.ReadFile(name)
 	if err != nil {
 		return nil, false, errors.New("cannot read buffer file")
@@ -194,9 +208,9 @@ func (b *store[R, S, V]) entries(bucket string) ([]string, error) {
 		return nil, errors.New("cannot open buffer bucket")
 	}
 	defer dir.Close()
-	files, err := dir.ReadDir(-1)
+	files, err := readDirLimited(dir, maxBucketEntries)
 	if err != nil {
-		return nil, errors.New("cannot list buffer bucket")
+		return nil, fmt.Errorf("cannot list buffer bucket: %w", err)
 	}
 	names := []string{}
 	for _, file := range files {
@@ -221,6 +235,19 @@ func (b *store[R, S, V]) entries(bucket string) ([]string, error) {
 	}
 	sort.Strings(names)
 	return names, nil
+}
+
+// readDirLimited reads at most limit entries plus one sentinel, so callers can
+// reject an oversized directory without materializing every entry first.
+func readDirLimited(dir *os.File, limit int) ([]os.DirEntry, error) {
+	entries, err := dir.ReadDir(limit + 1)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	if len(entries) > limit {
+		return nil, errors.New("buffer bucket has too many entries")
+	}
+	return entries, nil
 }
 
 func (b *store[R, S, V]) count(status string) (int, error) {
@@ -265,7 +292,10 @@ func (b *store[R, S, V]) list(status string, limit int) ([]V, error) {
 			// different UTC offsets and still represent the same timeline.
 			lastSeen, err := time.Parse(time.RFC3339Nano, state.LastSeen)
 			if err != nil {
-				return nil, errors.New("invalid buffer record timestamp")
+				// One damaged row must not hide every healthy record in the scope.
+				b.skippedList.Add(1)
+				slog.Warn("buffer record skipped from list", "bucket", bucket, "hash", hash, "error", err)
+				continue
 			}
 			rows = append(rows, datedRow{value: b.builder.Row(bucket, *record), lastSeen: lastSeen})
 		}
@@ -283,3 +313,8 @@ func (b *store[R, S, V]) list(status string, limit int) ([]V, error) {
 	}
 	return result, nil
 }
+
+// SkippedRecords reports how many records List skipped because LastSeen was
+// invalid. The counter is cumulative: a bad row still on disk is counted again
+// on every listing, so callers should compare successive samples.
+func (b *store[R, S, V]) SkippedRecords() uint64 { return b.skippedList.Load() }
