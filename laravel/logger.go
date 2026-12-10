@@ -102,7 +102,11 @@ func (h *Handler) Handle(ctx context.Context, record slog.Record) error {
 	if record.Level < slog.LevelError {
 		return native
 	}
-	if err := h.capture(ctx, record); err != nil {
+	err := h.capture(ctx, record)
+	if state := captureFor(ctx); state != nil {
+		state.lastLog.Store(&capturedLog{message: record.Message, ok: err == nil})
+	}
+	if err != nil {
 		h.diagnose(ctx, Diagnostic{Stage: "capture", Failure: ErrCapture})
 	}
 	return native
