@@ -10,10 +10,14 @@ import (
 	"gitee.com/charsen/moo-monitor-go/records"
 )
 
-type recorder struct{ count int }
+type recorder struct {
+	count int
+	last  records.Snapshot
+}
 
-func (r *recorder) Record(context.Context, records.Snapshot, time.Time) (string, error) {
+func (r *recorder) Record(_ context.Context, snapshot records.Snapshot, _ time.Time) (string, error) {
 	r.count++
+	r.last = snapshot
 	return "hash", nil
 }
 func (*recorder) TagSource(context.Context, string, string, map[string]any, time.Time) (bool, error) {

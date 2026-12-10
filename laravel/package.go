@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/web"
 
 	"gitee.com/charsen/moo-monitor-go/capture"
 )
@@ -29,6 +30,7 @@ func (p *Package) WithError(onError OnError) *Package {
 }
 
 func (p *Package) Register(app *laravel.Registrar) error {
+	app.Errors(web.Errors{Report: markReportedError, Respond: markRenderedError})
 	app.LogHandler(func(next slog.Handler) slog.Handler {
 		if p == nil || p.collector == nil {
 			return next

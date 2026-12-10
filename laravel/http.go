@@ -3,6 +3,8 @@ package laravel
 import (
 	"context"
 	"errors"
+	"strconv"
+	"sync/atomic"
 
 	"go.laravel.com/web"
 
@@ -38,7 +40,52 @@ func NewHTTPWithError(collector *capture.Collector, identity func(context.Contex
 	return &HTTP{collector: collector, identity: identity, onError: onError, state: &handlerState{}}, nil
 }
 
+type responseCaptureKey struct{}
+
+type responseCapture struct {
+	lastLog  atomic.Pointer[capturedLog]
+	reported atomic.Pointer[capturedLog]
+	rendered atomic.Pointer[web.Response]
+}
+
+type capturedLog struct {
+	message string
+	ok      bool
+}
+
+func captureFor(ctx context.Context) *responseCapture {
+	if ctx == nil {
+		return nil
+	}
+	state, _ := ctx.Value(responseCaptureKey{}).(*responseCapture)
+	return state
+}
+
+// Laravel reports an exception after writing its error log. Only a successful
+// capture of that log can suppress the fallback for its rendered response.
+func markReportedError(ctx context.Context, err error) {
+	if state := captureFor(ctx); state != nil {
+		last := state.lastLog.Load()
+		if last == nil || !last.ok || last.message != err.Error() {
+			state.reported.Store(nil)
+			return
+		}
+		state.reported.Store(last)
+	}
+}
+
+func markRenderedError(req *web.Request, response *web.Response, err error) *web.Response {
+	if state := captureFor(req.Context()); state != nil {
+		if logged := state.reported.Load(); logged != nil && logged.message == err.Error() {
+			state.rendered.Store(response)
+		}
+	}
+	return nil
+}
+
 func (h *HTTP) Handle(req *web.Request, next web.Next) (response *web.Response) {
+	state := &responseCapture{}
+	req = req.WithContext(context.WithValue(req.Context(), responseCaptureKey{}, state))
 	defer func() {
 		if value := recover(); value != nil {
 			h.capturePanic(req, value)
@@ -46,7 +93,7 @@ func (h *HTTP) Handle(req *web.Request, next web.Next) (response *web.Response) 
 		}
 	}()
 	response = next(req)
-	if response != nil && response.Status >= 500 {
+	if response != nil && response.Status >= 500 && state.rendered.Load() != response {
 		h.captureStatus(req, response.Status)
 	}
 	return response
@@ -63,7 +110,7 @@ func (h *HTTP) capturePanic(req *web.Request, value any) {
 }
 
 func (h *HTTP) captureStatus(req *web.Request, status int) {
-	event := errors.New("HTTP response status " + statusText(status))
+	event := errors.New("HTTP response status " + strconv.Itoa(status))
 	if _, err := h.collector.Capture(req.Context(), event, h.options(req, "http_5xx", status)); err != nil {
 		h.diagnose(req.Context(), Diagnostic{Stage: "http_5xx", Failure: ErrCapture})
 	}
@@ -87,6 +134,9 @@ func (h *HTTP) options(req *web.Request, source string, status int) capture.Opti
 			IP:     stringPtr(req.IP()),
 		},
 	}
+	// Reuse the Laravel request ID and contextual log metadata so the
+	// response-only capture can be correlated with application logs.
+	mergeContextMeta(options.Meta, req.Context())
 	if h.identity != nil {
 		identity := h.identity(req.Context())
 		options.Request.UserID = stringPtrOrNil(identity.ID)
@@ -105,17 +155,4 @@ func stringPtr(value string) *string {
 
 func stringPtrOrNil(value string) *string {
 	return stringPtr(value)
-}
-
-func statusText(status int) string {
-	switch status {
-	case 500:
-		return "500"
-	case 502:
-		return "502"
-	case 503:
-		return "503"
-	default:
-		return "5xx"
-	}
 }
