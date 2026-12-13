@@ -1,6 +1,6 @@
 # OpenTelemetry 与 Monitor 的协作边界
 
-本文记录对 Laravel Go OpenTelemetry 实现的核对结果，以及 moo-monitor-go 的接入原则和分阶段计划。事实以当前依赖版本（`go.laravel.com v0.2.0`、`go.opentelemetry.io/otel v1.47.0`）为准。
+本文记录对 Laravel Go OpenTelemetry 实现的核对结果，以及 moo-monitor-go 的接入原则和分阶段计划。事实以当前依赖版本（`go.laravel.com v0.3.0`、`go.opentelemetry.io/otel v1.47.0`）为准。
 
 ## Laravel Go 已经提供什么
 

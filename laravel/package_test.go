@@ -1,6 +1,7 @@
 package laravel
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -39,6 +40,34 @@ func TestPackageCapturesLaravelHTTPStatusAndRequestID(t *testing.T) {
 	if store.count != 1 || id == "" || store.last.Meta["request_id"] != id ||
 		fmt.Sprint(store.last.Meta["http_status"]) != "504" {
 		t.Fatalf("capture count = %d, response ID = %q, metadata = %+v", store.count, id, store.last.Meta)
+	}
+}
+
+func TestPackageIdentityReachesCapturedRequest(t *testing.T) {
+	store := &recorder{}
+	collector, err := capture.New(store, capture.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg := NewPackage(func() *capture.Collector { return collector }).
+		WithIdentity(func(context.Context) HTTPIdentity {
+			return HTTPIdentity{ID: "42", Name: "tester", Guard: "admin"}
+		})
+	client := laraveltest.New(t, laravel.Options{
+		Packages: []laravel.Package{pkg},
+		Routes: laravel.Routes{
+			API: func(router *routing.Router, _ *config.Config) {
+				router.Get("/monitor-identity", func(*web.Request) *web.Response {
+					return web.Text("boom").WithStatus(500)
+				})
+			},
+		},
+	})
+	client.Get("/api/monitor-identity").AssertStatus(500)
+	if store.last.Request.UserID == nil || *store.last.Request.UserID != "42" ||
+		store.last.Request.UserName == nil || *store.last.Request.UserName != "tester" ||
+		store.last.Request.Guard == nil || *store.last.Request.Guard != "admin" {
+		t.Fatalf("captured identity = %+v", store.last.Request)
 	}
 }
 

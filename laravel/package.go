@@ -1,6 +1,7 @@
 package laravel
 
 import (
+	"context"
 	"log/slog"
 
 	laravel "go.laravel.com"
@@ -14,6 +15,7 @@ import (
 // getter because the monitor runtime is created before packages register.
 type Package struct {
 	collector func() *capture.Collector
+	identity  func(context.Context) HTTPIdentity
 	onError   OnError
 }
 
@@ -26,6 +28,14 @@ func NewPackage(collector func() *capture.Collector) *Package {
 // but observation failures are only counted internally.
 func (p *Package) WithError(onError OnError) *Package {
 	p.onError = onError
+	return p
+}
+
+// WithIdentity supplies the Host's authenticated request identity to captured
+// 5xx records. The callback runs after the handler, so it can read the same
+// request context used by the Host's guards.
+func (p *Package) WithIdentity(identity func(context.Context) HTTPIdentity) *Package {
+	p.identity = identity
 	return p
 }
 
@@ -53,7 +63,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		if collector == nil {
 			return
 		}
-		http, err := NewHTTPWithError(collector, nil, p.onError)
+		http, err := NewHTTPWithError(collector, p.identity, p.onError)
 		if err != nil {
 			return
 		}
