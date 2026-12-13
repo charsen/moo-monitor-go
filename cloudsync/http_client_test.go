@@ -418,7 +418,13 @@ func TestHTTPAttemptTimeouts(t *testing.T) {
 					t.Fatal("timeout attempt cap", calls.Load(), err)
 				}
 			case "caller-deadline":
-				if !errors.Is(err, context.DeadlineExceeded) || calls.Load() != 1 {
+				if !errors.Is(err, context.DeadlineExceeded) {
+					t.Fatal("caller deadline not propagated", calls.Load(), err)
+				}
+				// The deadline can expire before the request reaches the handler;
+				// zero calls is therefore possible. More than one call proves a
+				// retry, which is what this case guards against.
+				if calls.Load() > 1 {
 					t.Fatal("caller deadline retried", calls.Load(), err)
 				}
 			}
