@@ -43,6 +43,28 @@ func TestPackageCapturesLaravelHTTPStatusAndRequestID(t *testing.T) {
 	}
 }
 
+func TestPackageCapturesBareHTTPFailure(t *testing.T) {
+	store := &recorder{}
+	collector, err := capture.New(store, capture.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := laraveltest.New(t, laravel.Options{
+		Packages: []laravel.Package{NewPackage(func() *capture.Collector { return collector })},
+		Routes: laravel.Routes{
+			Bare: func(router *routing.Router, _ *config.Config) {
+				router.Get("/bare-failure", func(*web.Request) *web.Response {
+					return web.Text("bare failure").WithStatus(500)
+				})
+			},
+		},
+	})
+	client.Get("/bare-failure").AssertStatus(500).AssertSee("bare failure")
+	if store.count != 1 {
+		t.Fatalf("capture count = %d, want 1", store.count)
+	}
+}
+
 func TestPackageIdentityReachesCapturedRequest(t *testing.T) {
 	store := &recorder{}
 	collector, err := capture.New(store, capture.Config{})

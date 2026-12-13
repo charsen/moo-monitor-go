@@ -67,8 +67,9 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		if err != nil {
 			return
 		}
-		m.API.Append(http)
-		m.Web.Append(http)
+		// Global middleware also covers Bare routes, which have no API or web
+		// stack (webhooks, callbacks). Capture once per request.
+		m.Global.Append(http)
 	})
 	return nil
 }
