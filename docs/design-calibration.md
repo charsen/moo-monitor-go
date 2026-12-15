@@ -6,7 +6,7 @@
 
 - 当前原设计入口：[port-plan.md](port-plan.md)；配套契约：[plans/cloud-go-compatibility.md](plans/cloud-go-compatibility.md)。
 - 核验的源码边界：records/records.go；cloudsync/heartbeat.go、pusher.go、status_reader.go、selftest.go；adapters/db；Host app/monitor/health.go及原Cloud intake/read映射。代码、manifest与真实消费者优先；计划不是实现证据。
-- 已执行验证见[完整矩阵](../../go-moo-engine-skeleton/docs/plans/full-business-verification.md)及四份安全报告；原固定Go1.26构建仍只证明其来源SHA。
+- 已执行验证见[完整矩阵](../../go-moo-engine-skeleton/docs/plans/03-reviews/02-full-business-verification.md)及四份安全报告；原固定Go1.26构建仍只证明其来源SHA。
 - 全部非lessons/fixtures的Markdown设计、阶段与契约文档都列在下表，共50篇；源清单保指定PHP提交，不重新生成或修改PHP项目。课程正文、JSON/源fixture与历史报告不在本轮重写范围，用户练习不代做。
 - 本轮仅静态核对；唯一新增执行是修复初始化拥有清单回归后的真实两次init→strict upgrade preview，见[独立修正](../../go-moo-scaffold/docs/plans/initializer-upgrade-ownership.md)。未重复业务全量/E2E、真实Cloud、DDL或部署。
 
@@ -28,46 +28,46 @@
 | [docs/contracts/explicit-once-http.md](../docs/contracts/explicit-once-http.md) | 保留稳定契约与报告边界 | 稳定协议按源码保留；测试/构建仅证明对应固定来源 | `68a13db2578d` |
 | [docs/execution-queue.md](../docs/execution-queue.md) | 正文/边界已修订 | 按当前范围、实现与未验边界校准，不新增实现授权 | `bcefd87481ae` |
 | [docs/php-surface-inventory.md](../docs/php-surface-inventory.md) | 保留有日期/源SHA的资料基线 | PHP指定提交的静态入口清单，不冒当前动态路由/全部行为 | `7d673cdb2a02` |
-| [docs/plans/01-sensitive-masker.md](../../go-moo-engine-skeleton/docs/plans/monitor/01-sensitive-masker.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `24d4ecb42b1d` |
-| [docs/plans/02-sql-masker.md](../../go-moo-engine-skeleton/docs/plans/monitor/02-sql-masker.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `1f759ffb6b10` |
-| [docs/plans/03-bounded-payload.md](../../go-moo-engine-skeleton/docs/plans/monitor/03-bounded-payload.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `347c515b9c4b` |
-| [docs/plans/04-runtime-records.md](../../go-moo-engine-skeleton/docs/plans/monitor/04-runtime-records.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `877c847f9a1c` |
-| [docs/plans/05-runtime-buffer.md](../../go-moo-engine-skeleton/docs/plans/monitor/05-runtime-buffer.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `46505922760f` |
-| [docs/plans/06-incremental-sync.md](../../go-moo-engine-skeleton/docs/plans/monitor/06-incremental-sync.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `85bfae15dee4` |
-| [docs/plans/07-cloud-http-client.md](../../go-moo-engine-skeleton/docs/plans/monitor/07-cloud-http-client.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `c7d1efde3a71` |
-| [docs/plans/08-runtime-capture.md](../../go-moo-engine-skeleton/docs/plans/monitor/08-runtime-capture.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `b9b841866e86` |
-| [docs/plans/09-http-capture.md](../../go-moo-engine-skeleton/docs/plans/monitor/09-http-capture.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `e4b4c532c9e3` |
-| [docs/plans/10-host-runtime.md](../../go-moo-engine-skeleton/docs/plans/monitor/10-host-runtime.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `9f64c4c8eaf7` |
-| [docs/plans/11-slow-query-pipeline.md](../../go-moo-engine-skeleton/docs/plans/monitor/11-slow-query-pipeline.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `1cc9b78b6309` |
-| [docs/plans/13-host-slow-query.md](../../go-moo-engine-skeleton/docs/plans/monitor/13-host-slow-query.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `106556cd543f` |
-| [docs/plans/14-queue-schedule.md](../../go-moo-engine-skeleton/docs/plans/monitor/14-queue-schedule.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `0150f921ef3e` |
-| [docs/plans/15-host-queue-owner.md](../../go-moo-engine-skeleton/docs/plans/monitor/15-host-queue-owner.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `cabbd98430f6` |
-| [docs/plans/16-host-schedule.md](../../go-moo-engine-skeleton/docs/plans/monitor/16-host-schedule.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `6fbe8077161e` |
-| [docs/plans/17-cloud-push-owner.md](../../go-moo-engine-skeleton/docs/plans/monitor/17-cloud-push-owner.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `f09e100af082` |
-| [docs/plans/18-health-check.md](../../go-moo-engine-skeleton/docs/plans/monitor/18-health-check.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `3ac0451655b8` |
-| [docs/plans/19-pending-statistics.md](../../go-moo-engine-skeleton/docs/plans/monitor/19-pending-statistics.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `6fbd0786f1d2` |
-| [docs/plans/20-local-noise-discard.md](../../go-moo-engine-skeleton/docs/plans/monitor/20-local-noise-discard.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `3f221e7610f6` |
-| [docs/plans/21-push-preview.md](../../go-moo-engine-skeleton/docs/plans/monitor/21-push-preview.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `500b4810c865` |
-| [docs/plans/22-explicit-all-replay.md](../../go-moo-engine-skeleton/docs/plans/monitor/22-explicit-all-replay.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `54393cc30fb8` |
-| [docs/plans/23-confirmed-resolved-maintenance.md](../../go-moo-engine-skeleton/docs/plans/monitor/23-confirmed-resolved-maintenance.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `16ceffd30c5b` |
-| [docs/plans/24-migration-inspection.md](../../go-moo-engine-skeleton/docs/plans/monitor/24-migration-inspection.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `af0c177217eb` |
-| [docs/plans/25-legacy-record-import.md](../../go-moo-engine-skeleton/docs/plans/monitor/25-legacy-record-import.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `71bccd14fbb6` |
-| [docs/plans/26-mcp-stdio-loop.md](../../go-moo-engine-skeleton/docs/plans/monitor/26-mcp-stdio-loop.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `83e505cb38f2` |
-| [docs/plans/27-cloud-mcp-tools.md](../../go-moo-engine-skeleton/docs/plans/monitor/27-cloud-mcp-tools.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `48593a0a72f6` |
-| [docs/plans/28-host-mcp-entry.md](../../go-moo-engine-skeleton/docs/plans/monitor/28-host-mcp-entry.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `156fdd9a699b` |
-| [docs/plans/29-filtered-http-payload.md](../../go-moo-engine-skeleton/docs/plans/monitor/29-filtered-http-payload.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `8ed7053c60b3` |
-| [docs/plans/30-source-context.md](../../go-moo-engine-skeleton/docs/plans/monitor/30-source-context.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `b635ca6624d6` |
-| [docs/plans/31-postgres-slow-query.md](../../go-moo-engine-skeleton/docs/plans/monitor/31-postgres-slow-query.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `279e9b22f319` |
-| [docs/plans/32-db-facade-observation.md](../../go-moo-engine-skeleton/docs/plans/monitor/32-db-facade-observation.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `0c452cae51f5` |
-| [docs/plans/33-crash-output.md](../../go-moo-engine-skeleton/docs/plans/monitor/33-crash-output.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `ab79a2afa9b4` |
-| [docs/plans/34-crash-diagnostic-import.md](../../go-moo-engine-skeleton/docs/plans/monitor/34-crash-diagnostic-import.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `2aa77ad00c63` |
-| [docs/plans/35-cloud-summary.md](../../go-moo-engine-skeleton/docs/plans/monitor/35-cloud-summary.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `fd4caf2aff90` |
-| [docs/plans/36-log-capture-policy.md](../../go-moo-engine-skeleton/docs/plans/monitor/36-log-capture-policy.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `4d3c5d069e81` |
-| [docs/plans/37-go-build-metadata.md](../../go-moo-engine-skeleton/docs/plans/monitor/37-go-build-metadata.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `c710b4b26817` |
-| [docs/plans/38-release-reproducibility.md](../../go-moo-engine-skeleton/docs/plans/monitor/38-release-reproducibility.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `b235f5b24476` |
-| [docs/plans/39-self-test-resolution.md](../../go-moo-engine-skeleton/docs/plans/monitor/39-self-test-resolution.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `32e7b1c9686f` |
-| [docs/plans/40-mysql-slow-query.md](../../go-moo-engine-skeleton/docs/plans/monitor/40-mysql-slow-query.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `64da5a46477c` |
-| [docs/plans/41-sqlserver-slow-query.md](../../go-moo-engine-skeleton/docs/plans/monitor/41-sqlserver-slow-query.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `fe738c6d75f8` |
+| [docs/plans/01-sensitive-masker.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/01-sensitive-masker.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `24d4ecb42b1d` |
+| [docs/plans/02-sql-masker.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/02-sql-masker.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `1f759ffb6b10` |
+| [docs/plans/03-bounded-payload.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/03-bounded-payload.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `347c515b9c4b` |
+| [docs/plans/04-runtime-records.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/04-runtime-records.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `877c847f9a1c` |
+| [docs/plans/05-runtime-buffer.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/05-runtime-buffer.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `46505922760f` |
+| [docs/plans/06-incremental-sync.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/06-incremental-sync.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `85bfae15dee4` |
+| [docs/plans/07-cloud-http-client.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/07-cloud-http-client.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `c7d1efde3a71` |
+| [docs/plans/08-runtime-capture.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/08-runtime-capture.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `b9b841866e86` |
+| [docs/plans/09-http-capture.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/09-http-capture.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `e4b4c532c9e3` |
+| [docs/plans/10-host-runtime.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/10-host-runtime.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `9f64c4c8eaf7` |
+| [docs/plans/11-slow-query-pipeline.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/11-slow-query-pipeline.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `1cc9b78b6309` |
+| [docs/plans/13-host-slow-query.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/13-host-slow-query.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `106556cd543f` |
+| [docs/plans/14-queue-schedule.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/14-queue-schedule.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `0150f921ef3e` |
+| [docs/plans/15-host-queue-owner.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/15-host-queue-owner.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `cabbd98430f6` |
+| [docs/plans/16-host-schedule.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/16-host-schedule.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `6fbe8077161e` |
+| [docs/plans/17-cloud-push-owner.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/17-cloud-push-owner.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `f09e100af082` |
+| [docs/plans/18-health-check.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/18-health-check.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `3ac0451655b8` |
+| [docs/plans/19-pending-statistics.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/19-pending-statistics.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `6fbd0786f1d2` |
+| [docs/plans/20-local-noise-discard.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/20-local-noise-discard.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `3f221e7610f6` |
+| [docs/plans/21-push-preview.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/21-push-preview.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `500b4810c865` |
+| [docs/plans/22-explicit-all-replay.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/22-explicit-all-replay.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `54393cc30fb8` |
+| [docs/plans/23-confirmed-resolved-maintenance.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/23-confirmed-resolved-maintenance.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `16ceffd30c5b` |
+| [docs/plans/24-migration-inspection.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/24-migration-inspection.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `af0c177217eb` |
+| [docs/plans/25-legacy-record-import.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/25-legacy-record-import.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `71bccd14fbb6` |
+| [docs/plans/26-mcp-stdio-loop.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/26-mcp-stdio-loop.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `83e505cb38f2` |
+| [docs/plans/27-cloud-mcp-tools.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/27-cloud-mcp-tools.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `48593a0a72f6` |
+| [docs/plans/28-host-mcp-entry.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/28-host-mcp-entry.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `156fdd9a699b` |
+| [docs/plans/29-filtered-http-payload.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/29-filtered-http-payload.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `8ed7053c60b3` |
+| [docs/plans/30-source-context.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/30-source-context.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `b635ca6624d6` |
+| [docs/plans/31-postgres-slow-query.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/31-postgres-slow-query.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `279e9b22f319` |
+| [docs/plans/32-db-facade-observation.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/32-db-facade-observation.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `0c452cae51f5` |
+| [docs/plans/33-crash-output.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/33-crash-output.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `ab79a2afa9b4` |
+| [docs/plans/34-crash-diagnostic-import.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/34-crash-diagnostic-import.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `2aa77ad00c63` |
+| [docs/plans/35-cloud-summary.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/35-cloud-summary.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `fd4caf2aff90` |
+| [docs/plans/36-log-capture-policy.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/36-log-capture-policy.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `4d3c5d069e81` |
+| [docs/plans/37-go-build-metadata.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/37-go-build-metadata.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `c710b4b26817` |
+| [docs/plans/38-release-reproducibility.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/38-release-reproducibility.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `b235f5b24476` |
+| [docs/plans/39-self-test-resolution.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/39-self-test-resolution.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `32e7b1c9686f` |
+| [docs/plans/40-mysql-slow-query.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/40-mysql-slow-query.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `64da5a46477c` |
+| [docs/plans/41-sqlserver-slow-query.md](../../go-moo-engine-skeleton/docs/plans/06-monitor/41-sqlserver-slow-query.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `fe738c6d75f8` |
 | [docs/plans/cloud-go-compatibility.md](../docs/plans/cloud-go-compatibility.md) | 正文/边界已修订 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `1623554ba14b` |
 | [docs/plans/cloud-source-initialization-isolation.md](../docs/plans/cloud-source-initialization-isolation.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `912e268665ba` |
 | [docs/plans/workbench-payload-exclusion.md](../docs/plans/workbench-payload-exclusion.md) | 仅补节点时点；原设计/证据保留 | 节点范围与分批结果保原；当前支持/后续替代见下方权威入口 | `6314690d026c` |

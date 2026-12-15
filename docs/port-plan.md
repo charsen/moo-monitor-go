@@ -4,7 +4,7 @@
 
 本包是独立headless SDK，负责错误/慢SQL采集、过滤脱敏、聚合缓冲、确认同步、运维、自检、迁移与MCP。Laravel Go适配在边界，命令与工作台消费同一公开能力；Monitor不导入Host或scaffold，Host可单独采用。PHP参考基线仍为moo-monitor-laravel `28d424e`，原始fixture及其源SHA不因后续实现而重写。
 
-当前module最低Go1.26.0，锁定Laravel Go framework/gin1.18.0；具体driver版本以[go.mod](../go.mod)为准。15个包的本地全量race、Host真实消费、独占PostgreSQL17.10两路径及受控浏览器验证见[全盘矩阵](../../go-moo-engine-skeleton/docs/plans/full-business-verification.md)。本地fake Cloud、sqlmock和私有PG各自证明的层次不同，不能合并成所有外部服务均已验证。固定Go1.26.8 app/MCP构建仅证明[报告固定SHA](contracts/fixtures/release-reproducibility-final-go126.json)，不把后续源码或文档HEAD倒写进旧报告。
+当前模块使用 Go 1.27 和 Laravel Go `v0.3.0`，详见 [go.mod](../go.mod)。旧工具链的 race、Host 和浏览器实测保留在 [2026-11 全盘矩阵](../../go-moo-engine-skeleton/docs/plans/03-reviews/02-full-business-verification.md)和 [Go 1.26 固定快照](contracts/fixtures/release-reproducibility-final-go126.json)。这些证据对应当时的实现和工具链。当前接入见 [README](../README.md)。
 
 本文件描述产品范围、当前契约与验证边界；剩余动作以[执行队列](execution-queue.md)和根 TODOS 为准。历史课程记录由 skeleton 保存，不作为当前待办或授权依据。
 
@@ -19,7 +19,7 @@
 | M03 日志/5xx | [HTTP](../laravel/http.go)独立请求scope与晚身份；36 typed context/message/levels，Host原日志stack仍透传 | Host未指定Recover时正常返回5xx可观察，panic仍交框架；任意原生日志不保证全面脱敏 |
 | M04 Queue/Schedule | 真实Worker最终策略旁路、原Database Driver、专用Artisan/回执/cron；Host45/46默认关闭采用 | Job无ctx不自动贯通日志身份，真实os.Exit不能截取为完成回执，外部队列后端未普遍实测 |
 | M05 进程诊断 | [crashoutput](../crashoutput/manager.go)显式SetCrashOutput owner、私有raw/有界Inspect，34单ID永久receipt导入 | 仅原runtime实际输出可保存；raw未mask/无写quota，不保证OOM、SIGKILL或所有fatal；startup导入默认关闭，可显式开启 |
-| M06 慢SQL | [DB Factory](../adapters/db/factory.go)入口，支持SQLite/Postgres/MySQL/SQLServer；Host allowlist/preload及静止Fresh代际观察已接 | 直接database/sql、未安装/未选实例与Rows后续迭代不自动覆盖；MySQL已用隔离与本机26.7双入口验通（目标版本/TLS/生产池仍待）；SQLServer实服务、生产TLS/所有池和并发Fresh未验 |
+| M06 慢 SQL | Host 将选中的 Laravel Go DB span 交给 [OpenTelemetry processor](../otelspan/processor.go)，复用 [慢 SQL 脱敏与聚合](../slowquery) | 无 span 或被采样丢弃的查询无法通过这条路径采集。目标数据库、连接池和生产 TLS 仍需在实际部署配置中验证。 |
 | M07 脱敏/请求 | [mask](../mask/masker.go)、SQL有限语法与递归预算共用；Host默认pwd/api_key等键、可选payload、31/40/41安全展示；工作台prefix在All前排除 | 预算不等于输入/网络防火墙；未知SQL/源码自由文本仍有盲区；不能保存任意请求对象或声称所有秘密都可识别 |
 | M08 三桶/聚合 | [Buffer](../buffer/buffer.go)与SlowBuffer私有typed store，open累计/cap/持久overflow/复发、固定intent恢复 | Go独立目录/格式，不接管活动PHP桶；结果未知不能盲重试，不声称无事件ID的提交恰一次 |
 | M09 文件并发 | os.Root、0700/0600、NOFOLLOW与inode复核、gate/flock、原子替换/file及目录sync | 已验合作进程模型；非设备断电实验，非同UID恶意改目录防护；跨OS/网络FS仍单列 |
@@ -53,7 +53,7 @@ Cloud `NewPusher` 的类型flags控制传输，不禁止本地读。健康disabl
 
 ## Cloud 平台兼容与当前信息缺口
 
-Go心跳发送sdk=moo-monitor-go和可选go_version/laravel_version；Cloud HeartbeatController仅对该SDK接收这些受限字段，IntegrationHealthAdvisor分Go/PHP/unknown，接入视图显示对应平台且development不套PHP最低版本。2026-11-02 21:24用户部署后的真实页面、heartbeat和runtime/slow逐项saved已记录在[Host接入证据](../../go-moo-engine-skeleton/docs/integration/cloud-connection.md)；14:59旧UI观察原样保留，不再把心跳兼容写成“本轮只记录不改Cloud”。
+Go心跳发送sdk=moo-monitor-go和可选go_version/laravel_version；Cloud HeartbeatController仅对该SDK接收这些受限字段，IntegrationHealthAdvisor分Go/PHP/unknown，接入视图显示对应平台且development不套PHP最低版本。2026-11-02 21:24用户部署后的真实页面、heartbeat和runtime/slow逐项saved已记录在[Host接入证据](../../go-moo-engine-skeleton/docs/11-integration/cloud-connection.md)；14:59旧UI观察原样保留，不再把心跳兼容写成“本轮只记录不改Cloud”。
 
 **每条runtime的Go/Laravel Go版本已贯通（代码，待部署迁移）。** SDK发送Record.context.go/laravel；Cloud Intake写入独立go_version/laravel_version，Runtime模型、读回接口、AI Markdown与详情页按平台展示；历史PHP字段不被覆盖。迁移`2026_11_03_000001_add_go_versions_to_runtimes`须在目标环境执行后才对生产记录生效。四层证据与测试见[兼容方案](plans/cloud-go-compatibility.md)。
 
@@ -61,8 +61,8 @@ Go心跳发送sdk=moo-monitor-go和可选go_version/laravel_version；Cloud Hear
 
 ## 当前后置、平台差异与验证准则
 
-执行队列保留外部MySQL/MariaDB/SQLServer服务、生产连接/TLS/权限及所有池、跨OS/网络FS、实际OOM/强杀、真实legacy迁移、完整MCP/Cloud剩余动作与远端tag/discovery/私有认证。原生Go不能可靠接管所有fatal/os.Exit，必须保业务影响与替代诊断说明；不是把未支持路径删出范围。
+目标数据库、生产连接池与 TLS、跨 OS/网络文件系统、实际 OOM/强杀、历史数据迁移及完整 Cloud/MCP 权限仍按场景验证。当前 Host 支持的驱动以 Host 启动接线为准，旧 SQL Server 观察证据保留在执行队列。Go 的原生崩溃诊断只能处理实际写出的运行时报告。
 
 每项用源码、manifest、真实调用者与已验报告核对；固定历史报告/source fixture/失败记录不重写，用户练习不勾选。此次为文档静态校准，不重跑测试、E2E、PHP probes、真实Cloud或部署。后续验证及外部操作仍按用户当时授权执行，不能从文档状态自行推导权限。
 
-逐课实施与验证历史统一保存于 [skeleton 历史记录](../../go-moo-engine-skeleton/docs/history/monitor-progress.md)。
+逐课实施与验证历史统一保存于 [Skeleton 历史记录](../../go-moo-engine-skeleton/docs/16-history/monitor-progress.md)。

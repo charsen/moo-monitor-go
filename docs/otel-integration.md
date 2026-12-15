@@ -13,15 +13,14 @@
 
 ## Monitor 当前事实
 
-- 本轮之前 monitor 不依赖 OpenTelemetry，记录里没有 trace/span 标识。
-- `capture` 只处理显式传入的错误/日志；HTTP adapter 负责 5xx 与 panic。
+- `capture` 从调用方的有效 span 上下文读取 trace/span 标识。Laravel 适配负责日志、5xx、panic 及原生错误去重。
 - slowquery 有完整的 SQL 规范化/脱敏/聚合 Builder；第二阶段已通过 otelspan 消费 DB span（见下）。
 - Cloud/MCP 的 wire 格式是兼容边界；记录 `Meta` 是自由 map，新增键不会改变现有字段语义。
 
 ## 接入原则
 
 1. Monitor 不创建、不导出 trace，也不替换 Host 的 TracerProvider；它只消费 Host 已经产生的 span 上下文。
-2. 核心 SDK 只依赖 OpenTelemetry API（`otel/trace`），不依赖 Laravel Go；Laravel/其它框架适配继续留在 `adapters/`。
+2. 核心采集通过 OpenTelemetry API 读取上下文。Laravel 接线位于 [`laravel/`](../laravel)，span 采集位于 [`otelspan/`](../otelspan)。
 3. 采集失败不能改变业务行为；span 读取必须是常量时间、无阻塞、无分配放大（无有效 span 时零分配）。
 4. trace 标识属于诊断元数据，不进入异常身份（hash），避免同一错误因 trace 不同被拆成多条。
 

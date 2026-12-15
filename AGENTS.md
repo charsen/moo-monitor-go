@@ -13,7 +13,7 @@
 - 保留持久性、累计计数与逐条确认契约，未经确认不推进水位或清理。监控故障不能改变 Host 业务行为，同时保留有界诊断，禁止通过忽略所有错误实现隔离。
 - Cloud/MCP 格式变更核对真实消费者及迁移；Go 元信息不伪装成 PHP。协议替身通过不等于真实 Cloud 验证通过。
 
-范围与状态见 [全业务复刻计划](docs/port-plan.md)。配套 [代码设计标准](../go-moo-engine-skeleton/docs/code-design.md)提供详细解释；独立检出时本文件仍完整约束本仓编码。
+范围与状态见 [全业务复刻计划](docs/port-plan.md)。配套 [代码设计标准](../go-moo-engine-skeleton/docs/02-code-design.md)提供详细解释；独立检出时本文件仍完整约束本仓编码。
 
 ## 编码与阅读体验
 

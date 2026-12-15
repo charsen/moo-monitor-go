@@ -1,8 +1,10 @@
 # 持续执行队列
 
+当前接入基线为 Monitor `v0.1.7` 和 Laravel Go `v0.3.0`。Laravel 日志和 HTTP 由 Package 注册，慢查询使用 Host 的 DB span。下表保留旧实现的逐课结果；当前能力、仍适用的验证和外部缺口以 [产品范围](port-plan.md)为准。
+
 2026-11-02，用户已撤销“两项后暂停”，当前按已设计功能持续推进；每项设计验收后独立commit/HEAD回读，不自动push。历史课程的暂停是当时安排，不是当前门槛。规则仍以AGENTS为准，本文件只记阶段状态。
 
-2026-11-03本轮全盘执行已完成：Monitor15包race、Host120业务入口与40个父链helper、SDK25个测试包、初始化/两样例及25项隔离浏览器场景；[统一矩阵](../../go-moo-engine-skeleton/docs/plans/full-business-verification.md)保留首失败与必要复验。下表已实现项进入维护，平台/外部待验仍保留；随后用户已授权推送main/dev并清理远端任务分支，默认分支现为main；没有稳定tag、生产部署或远端Go模块发现验证。此轮设计校准沿同名任务分支继续，未再合并/推送。
+2026-11-03本轮全盘执行已完成：Monitor15包race、Host120业务入口与40个父链helper、SDK25个测试包、初始化/两样例及25项隔离浏览器场景；[统一矩阵](../../go-moo-engine-skeleton/docs/plans/03-reviews/02-full-business-verification.md)保留首失败与必要复验。下表已实现项进入维护，平台/外部待验仍保留；随后用户已授权推送main/dev并清理远端任务分支，默认分支现为main；没有稳定tag、生产部署或远端Go模块发现验证。此轮设计校准沿同名任务分支继续，未再合并/推送。
 
 | 功能 | 单一状态 | 下一动作 | 外部待验 |
 | --- | --- | --- | --- |
@@ -48,12 +50,12 @@
 | R1最小主从与两真实业务 | 已实现 | [91关系与92/93两样例](../../go-moo-scaffold/docs/plans/template-project-lifecycle.md)已具持久Schema/手写overlay与真实独立工程消费者 | 用户业务/生产迁移与部署 |
 | 模板三方保护升级 | 已实现 | 89 owned hash/CAS/显式摘要Apply，历史migration额外不可变，秘密/Schema/生成资产排除 | 发布来源与真实部署 |
 
-上述状态限定为**已实现／待实现／平台差异／外部待验**；单项状态不单独证明整体；当前一期整体范围与证据见[集中入口](../../go-moo-engine-skeleton/docs/delivery/README.md)。
+上述状态限定为**已实现／待实现／平台差异／外部待验**；单项状态不单独证明整体；当前一期整体范围与证据见[集中入口](../../go-moo-engine-skeleton/docs/12-delivery/README.md)。
 
 ## 顺序与接续
 
-历史实现顺序为23确认resolved维护 → 24只读迁移体检 → 25受控格式转换/幂等导入 → MCP协议loop → Cloud工具/分页/私有图片 → Host显式MCP采用。Monitor已核本地业务代码范围与具体配置/Fresh/Trace补点现已交付；R1最小主从与两个持久业务样例现已分别定向交付；最后固定Go1.26.8生产app/MCP构建已通过（仅build），原始[报告](contracts/fixtures/release-reproducibility-final-go126.json)与[集中交付入口](../../go-moo-engine-skeleton/docs/delivery/README.md)保固定SHA和外部边界。远端发布、实服务/平台验证保留独立边界，不能把列入队列当交付。
+历史实现顺序为23确认resolved维护 → 24只读迁移体检 → 25受控格式转换/幂等导入 → MCP协议loop → Cloud工具/分页/私有图片 → Host显式MCP采用。Monitor已核本地业务代码范围与具体配置/Fresh/Trace补点现已交付；R1最小主从与两个持久业务样例现已分别定向交付；最后固定Go1.26.8生产app/MCP构建已通过（仅build），原始[报告](contracts/fixtures/release-reproducibility-final-go126.json)与[集中交付入口](../../go-moo-engine-skeleton/docs/12-delivery/README.md)保固定SHA和外部边界。远端发布、实服务/平台验证保留独立边界，不能把列入队列当交付。
 
 monitor可用依赖齐后，转Scaffold一期五模块（数据库设计、安全接口调试、路由、S-Cloud、设置四区），再完善skeleton初始化/发布解析/多业务交付。范围依据[复现计划](port-plan.md)和Scaffold[一期计划](../../go-moo-scaffold/docs/phase-1-plan.md)。不预先执行生产迁移、真实Cloud写或E2E。
 
-实际Cloud仅用户授权的心跳+runtime/slow逐项saved已由root验证，见Host[接入记录](../../go-moo-engine-skeleton/docs/integration/cloud-connection.md)；不扩为MCP或全面字段已验。
+实际Cloud仅用户授权的心跳+runtime/slow逐项saved已由root验证，见Host[接入记录](../../go-moo-engine-skeleton/docs/11-integration/cloud-connection.md)；不扩为MCP或全面字段已验。

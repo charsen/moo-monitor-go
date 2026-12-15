@@ -4,6 +4,10 @@
 
 本包保持独立 SDK 布局，区别于业务扩展包：调用方显式选择采集源、私有存储、网络配置及 Owner 生命周期，监控故障不能改变业务行为，未确认回执不能推进同步状态。
 
+## 接入 Laravel Go
+
+发布版本 `v0.1.7` 使用 Laravel Go `v0.3.0`。应用可把 `laravel.NewPackage(collectorProvider)` 加入 `Options.Packages`。采集器由 Host 提供，适配通过全局中间件覆盖 Web、API 和 Bare 路由，识别框架已记录的原生异常以避免重复采集。需要记录用户身份时可通过 `WithIdentity` 提供身份快照。慢 SQL 由 Host 将选中的 OpenTelemetry DB span 交给 SDK，导出策略和采样仍由 Host 配置。详见 [Laravel 适配](laravel/package.go)及 [OpenTelemetry 接入](docs/otel-integration.md)。
+
 ## 维护入口
 
 - [全业务范围与复现计划](docs/port-plan.md)、[执行队列](docs/execution-queue.md)。

@@ -6,7 +6,8 @@ Digest Authorization 复合头整体遮蔽，包含逗号参数和折行续行�
 
 - [显式单次 HTTP](explicit-once-http.md)：调用所有权与超时，不隐式重试未知结果。
 - [`capture/`](../../capture)、[`buffer/`](../../buffer)、[`cloudsync/`](../../cloudsync)：公开 Go API 与持久/同步状态。
-- [`adapters/`](../../adapters)：数据库与框架采集适配，与独立核心分离。
+- [`laravel/`](../../laravel)：日志、原生错误与 HTTP 采集适配。
+- [`otelspan/`](../../otelspan)：从 Host 的 OpenTelemetry span 提取慢查询和错误相关字段。
 - [`fixtures/`](fixtures)：协议对照、固定假数据与历史发布证据。
 - [`跨SDK脱敏样例`](fixtures/cross-sdk-redaction.json)：与其他Monitor SDK逐字一致的纯假数据；覆盖多词/转义引号密码、JWT和正常源码标识。仅共享测试输入与安全断言，不统一不同运行时的采集能力，也不替代历史PHP来源fixture。
 

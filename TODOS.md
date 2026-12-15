@@ -1,6 +1,6 @@
 # TODOS
 
-- [x] 当前Monitor本地业务代码与Host消费已交付；2026-11-03全包race、私有PostgreSQL/Redis及受影响Host业务验证已完成，首失败和复验见[全盘矩阵](../go-moo-engine-skeleton/docs/plans/full-business-verification.md)。
+- [x] 当前Monitor本地业务代码与Host消费已交付；2026-11-03全包race、私有PostgreSQL/Redis及受影响Host业务验证已完成，首失败和复验见[全盘矩阵](../go-moo-engine-skeleton/docs/plans/03-reviews/02-full-business-verification.md)。
 - [ ] 按[执行队列](docs/execution-queue.md)保留真实 MCP todo 写/私有图片权限、Cloud summary/discard/其它操作、目标部署/跨OS、远端发布解析与目标 MySQL/TLS/生产池验证；SQLite/MySQL 本地双入口已验，SQLServer 按用户决定不测试。
 - [x] OTel span 驱动的慢查询采集已接入 Host（默认关闭）；采样边界与 Host TracerProvider 接线见 [OpenTelemetry 协作边界](docs/otel-integration.md)。
 - [x] OTel failed-span 采集已接入 Host（默认关闭，MOO_MONITOR_OTEL_ERRORS_ENABLED）；Cloud traceparent 已注入同步请求。
