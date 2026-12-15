@@ -14,7 +14,7 @@ SDK `cloudsync/heartbeat.go` 发送固定sdk=moo-monitor-go及可选go_version/l
 
 Host命令建议使用实际moo:cloud:test/moo:cloud:push与MONITOR_*配置；Cloud auto owner不是业务SCHEDULE_OWNER_ENABLED。AI与MCP权限不因心跳打开。
 
-2026-11-02第四仓edcaca4交付当时只是本地变更；用户后来部署，根端21:24实际见到Go/Laravel Go页面、heartbeat和runtime/slow逐项saved。原14:59旧标签观察保留在[Host接入记录](../../../go-moo-engine-skeleton/docs/integration/cloud-connection.md)。不能继续把本地交付时“未部署”当今天现状；也不能将这些获准写入外推为其余Cloud动作已验。
+2026-11-02第四仓edcaca4交付当时只是本地变更；用户后来部署，根端21:24实际见到Go/Laravel Go页面、heartbeat和runtime/slow逐项saved。原14:59旧标签观察保留在[Host接入记录](../../../go-moo-engine-skeleton/docs/11-integration/cloud-connection.md)。不能继续把本地交付时“未部署”当今天现状；也不能将这些获准写入外推为其余Cloud动作已验。
 
 ## 记录级Go版本：已贯通（代码，待部署迁移）
 
