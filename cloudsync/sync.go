@@ -78,7 +78,7 @@ func newSynchronizer[R any](store snapshotStore[R], client snapshotClient[R], co
 	}
 	syncer.client = client
 	if config.BatchSize != nil {
-		syncer.batchSize = max(1, *config.BatchSize)
+		syncer.batchSize = *config.BatchSize
 	}
 	return syncer, nil
 }
@@ -164,19 +164,15 @@ func (s *synchronizer[R]) SyncWithOptions(ctx context.Context, options SyncOptio
 			delete(ledger.Confirmed, hash)
 		}
 	}
-	pending := []buffer.VersionedSnapshot[R]{}
+	selected := []buffer.VersionedSnapshot[R]{}
 	for _, snapshot := range snapshots {
 		if selectionReason(snapshot, ledger.Confirmed[snapshot.Hash], suppressed.Entries[snapshot.Hash], options.Mode) == selectionSelected {
-			pending = append(pending, snapshot)
+			selected = append(selected, snapshot)
 		}
 	}
-	result.Changed = len(pending)
-	for _, snapshot := range snapshots {
-		if pendingSnapshot(snapshot, ledger.Confirmed[snapshot.Hash], suppressed.Entries[snapshot.Hash]) {
-			result.Pending++
-		}
-	}
-	result.Remaining = len(pending)
+	result.Changed = len(selected)
+	result.Remaining = len(selected)
+	result.Pending = countPendingSnapshots(snapshots, ledger, suppressed)
 	ledger.Cursor = safeCursor(ledger.Cursor, snapshots, ledger.Confirmed)
 	// Persist pruning / a regressed safe prefix before transport; it confirms no new snapshot.
 	if err = s.save(ledger); err != nil {
@@ -185,8 +181,8 @@ func (s *synchronizer[R]) SyncWithOptions(ctx context.Context, options SyncOptio
 	result.Cursor = ledger.Cursor
 	var pendingCause error
 	// Finish validation, local CAS and ACK persistence before the next batch.
-	for start := 0; start < len(pending); start += s.batchSize {
-		batch := pending[start:min(start+s.batchSize, len(pending))]
+	for start := 0; start < len(selected); start += s.batchSize {
+		batch := selected[start:min(start+s.batchSize, len(selected))]
 		receipt, err := s.client.Send(ctx, batch)
 		result.Sent += len(batch)
 		if err != nil {
@@ -197,12 +193,7 @@ func (s *synchronizer[R]) SyncWithOptions(ctx context.Context, options SyncOptio
 		}
 		pendingCause = errors.Join(pendingCause, s.applyValidatedReceipt(ctx, batch, receipt, &ledger, &result))
 		ledger.Cursor = safeCursor(ledger.Cursor, snapshots, ledger.Confirmed)
-		result.Pending = 0
-		for _, snapshot := range snapshots {
-			if pendingSnapshot(snapshot, ledger.Confirmed[snapshot.Hash], suppressed.Entries[snapshot.Hash]) {
-				result.Pending++
-			}
-		}
+		result.Pending = countPendingSnapshots(snapshots, ledger, suppressed)
 		if err = s.save(ledger); err != nil {
 			return result, fmt.Errorf("persist acknowledgements: %w", err)
 		}
@@ -213,6 +204,19 @@ func (s *synchronizer[R]) SyncWithOptions(ctx context.Context, options SyncOptio
 	}
 	return result, nil
 }
+
+// A replay can select a previously acknowledged version. Pending always
+// counts incremental work, independently of what the current round selected.
+func countPendingSnapshots[R any](snapshots []buffer.VersionedSnapshot[R], ledger state, suppressed suppressionLedger) int {
+	count := 0
+	for _, snapshot := range snapshots {
+		if pendingSnapshot(snapshot, ledger.Confirmed[snapshot.Hash], suppressed.Entries[snapshot.Hash]) {
+			count++
+		}
+	}
+	return count
+}
+
 func matches[R any](value Confirmed, snapshot buffer.VersionedSnapshot[R]) bool {
 	return value.Digest == snapshot.Digest && value.Timestamp == snapshot.Timestamp && value.Bucket == snapshot.Bucket
 }

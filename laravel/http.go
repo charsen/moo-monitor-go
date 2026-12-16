@@ -17,8 +17,8 @@ type HTTPIdentity struct {
 	ID, Name, Guard string
 }
 
-// HTTP captures unmatched 5xx responses after the Laravel handler runs. It is
-// a middleware, not a global hook: the Host appends it to the API/web stack.
+// HTTP captures unmatched 5xx responses and panics in the Laravel middleware
+// chain. The package installs it globally so bare routes are included.
 type HTTP struct {
 	collector *capture.Collector
 	identity  func(context.Context) HTTPIdentity
@@ -104,15 +104,25 @@ func (h *HTTP) capturePanic(req *web.Request, value any) {
 	if !ok {
 		event = errors.New("HTTP panic")
 	}
-	if _, err := h.collector.Capture(req.Context(), event, h.options(req, "http_panic", 500)); err != nil {
-		h.diagnose(req.Context(), Diagnostic{Stage: "http_panic", Failure: ErrCapture})
-	}
+	h.captureHTTP(req, event, "http_panic", 500)
 }
 
 func (h *HTTP) captureStatus(req *web.Request, status int) {
 	event := errors.New("HTTP response status " + strconv.Itoa(status))
-	if _, err := h.collector.Capture(req.Context(), event, h.options(req, "http_5xx", status)); err != nil {
-		h.diagnose(req.Context(), Diagnostic{Stage: "http_5xx", Failure: ErrCapture})
+	h.captureHTTP(req, event, "http_5xx", status)
+}
+
+func (h *HTTP) captureHTTP(req *web.Request, event error, source string, status int) {
+	ctx := req.Context()
+	// Identity and storage are Host extension points. A panic there must not
+	// replace the response or the original panic on its way to Laravel.
+	defer func() {
+		if recover() != nil {
+			h.diagnose(ctx, Diagnostic{Stage: source, Failure: ErrAdapter})
+		}
+	}()
+	if _, err := h.collector.Capture(ctx, event, h.options(req, source, status)); err != nil {
+		h.diagnose(ctx, Diagnostic{Stage: source, Failure: ErrCapture})
 	}
 }
 
