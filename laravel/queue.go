@@ -34,9 +34,7 @@ func (h *Handler) QueueMiddleware() queue.Middleware {
 			options.Meta["job_name"] = attempt.Name()
 			options.Meta["attempts"] = int64(attempt.Number())
 		}
-		if _, err := h.collector.Capture(capture.InternalContext(ctx), failure, options); err != nil {
-			h.diagnose(ctx, Diagnostic{Stage: "queue_failed", Failure: ErrCapture})
-		}
+		h.captureBackgroundFailure(ctx, failure, options)
 		return failure
 	}
 }

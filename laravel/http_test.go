@@ -2,6 +2,7 @@ package laravel
 
 import (
 	"context"
+	"errors"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -56,4 +57,42 @@ func TestHTTPDiagnosticsKeepResponseAndCountFailure(t *testing.T) {
 	if response.Status != 503 || middleware.Status().Failures != 1 || len(stages) != 1 || stages[0] != "http_5xx" {
 		t.Fatalf("diagnostics: response=%d status=%+v stages=%v", response.Status, middleware.Status(), stages)
 	}
+}
+
+func TestHTTPMonitorPanicDoesNotChangeTheHostOutcome(t *testing.T) {
+	collector, err := capture.New(&recorder{}, capture.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	middleware, err := NewHTTP(collector, func(context.Context) HTTPIdentity {
+		panic("identity adapter failed")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("response", func(t *testing.T) {
+		request := web.NewRequest(httptest.NewRequest("GET", "/broken", nil))
+		want := &web.Response{Status: 503}
+		got := middleware.Handle(request, func(*web.Request) *web.Response { return want })
+		if got != want {
+			t.Fatalf("response = %p, want %p", got, want)
+		}
+		if status := middleware.Status(); status.Last.Stage != "http_5xx" || status.Last.Failure != ErrAdapter {
+			t.Fatalf("diagnostic = %+v", status)
+		}
+	})
+	t.Run("panic", func(t *testing.T) {
+		request := web.NewRequest(httptest.NewRequest("GET", "/panic", nil))
+		want := errors.New("host failure")
+		defer func() {
+			if got := recover(); got != want {
+				t.Errorf("recovered %v, want original panic %v", got, want)
+			}
+			if status := middleware.Status(); status.Last.Stage != "http_panic" || status.Last.Failure != ErrAdapter {
+				t.Errorf("diagnostic = %+v", status)
+			}
+		}()
+		middleware.Handle(request, func(*web.Request) *web.Response { panic(want) })
+	})
 }
