@@ -1,6 +1,6 @@
 # 持续执行队列
 
-当前接入基线为 Monitor `v0.1.7` 和 Laravel Go `v0.3.0`。Laravel 日志和 HTTP 由 Package 注册，慢查询使用 Host 的 DB span。下表保留旧实现的逐课结果；当前能力、仍适用的验证和外部缺口以 [产品范围](port-plan.md)为准。
+当前接入基线为 Monitor `v0.1.7` 和 Laravel Go `v0.7.0`。Laravel 日志和 HTTP 由 Package 注册，慢查询使用 Host 的 DB span。下表保留旧实现的逐课结果；当前能力、仍适用的验证和外部缺口以 [产品范围](port-plan.md)为准。
 
 2026-11-02，用户已撤销“两项后暂停”，当前按已设计功能持续推进；每项设计验收后独立commit/HEAD回读，不自动push。历史课程的暂停是当时安排，不是当前门槛。规则仍以AGENTS为准，本文件只记阶段状态。
 

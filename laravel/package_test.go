@@ -120,3 +120,50 @@ func TestPackageCapturesNativeFailureOnce(t *testing.T) {
 		t.Fatalf("capture count = %d, want one additional record for the panic", store.count)
 	}
 }
+
+func TestPackageCapturesNativeFailureOnceWhenRespondReplacesResponse(t *testing.T) {
+	store := &recorder{}
+	collector, err := capture.New(store, capture.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := laraveltest.New(t, laravel.Options{
+		Packages: []laravel.Package{NewPackage(func() *capture.Collector { return collector })},
+		Errors: web.Errors{Respond: func(_ *web.Request, res *web.Response, _ error) *web.Response {
+			return web.JSON(map[string]string{"message": "formatted"}).WithStatus(res.Status)
+		}},
+		Routes: laravel.Routes{API: func(router *routing.Router, _ *config.Config) {
+			router.Get("/replaced-failure", func(*web.Request) *web.Response {
+				return web.Fail(errors.New("native handler failed"))
+			})
+		}},
+	})
+	client.Get("/api/replaced-failure").AssertStatus(500).AssertJSONPath("message", "formatted")
+	if store.count != 1 || store.last.Meta["http_status"] != nil {
+		t.Fatalf("capture count = %d, metadata = %+v", store.count, store.last.Meta)
+	}
+}
+
+func TestPackageCapturesTrustedProxyClientIP(t *testing.T) {
+	store := &recorder{}
+	collector, err := capture.New(store, capture.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := laraveltest.New(t, laravel.Options{
+		Packages: []laravel.Package{NewPackage(func() *capture.Collector { return collector })},
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.TrustedProxies = []string{"*"}
+			m.TrustedHeaders = []string{"X-Forwarded-For"}
+		},
+		Routes: laravel.Routes{API: func(router *routing.Router, _ *config.Config) {
+			router.Get("/proxy-failure", func(*web.Request) *web.Response {
+				return web.Text("proxy failure").WithStatus(502)
+			})
+		}},
+	})
+	client.WithHeader("X-Forwarded-For", "203.0.113.7").Get("/api/proxy-failure").AssertStatus(502)
+	if store.count != 1 || store.last.Request.IP == nil || *store.last.Request.IP != "203.0.113.7" {
+		t.Fatalf("capture count = %d, ip = %v", store.count, store.last.Request.IP)
+	}
+}

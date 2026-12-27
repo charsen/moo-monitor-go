@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 升级 Laravel Go 到 `v0.7.0`。
+- Host 通过 `Errors.Respond` 返回替换后的错误响应时，已由日志捕获的框架 5xx 不再在 HTTP 中间件重复记录。
+
 ## v0.1.7 - 2026-12-13
 
 - Laravel 包的 5xx 采集中间件改挂全局栈，覆盖 Bare 路由。

@@ -45,7 +45,7 @@ type responseCaptureKey struct{}
 type responseCapture struct {
 	lastLog  atomic.Pointer[capturedLog]
 	reported atomic.Pointer[capturedLog]
-	rendered atomic.Pointer[web.Response]
+	rendered atomic.Bool
 }
 
 type capturedLog struct {
@@ -74,10 +74,14 @@ func markReportedError(ctx context.Context, err error) {
 	}
 }
 
-func markRenderedError(req *web.Request, response *web.Response, err error) *web.Response {
+func markRenderedError(req *web.Request, _ *web.Response, err error) *web.Response {
 	if state := captureFor(req.Context()); state != nil {
 		if logged := state.reported.Load(); logged != nil && logged.message == err.Error() {
-			state.rendered.Store(response)
+			// Remember that the logged error produced the request's error
+			// response instead of its pointer: a Host or package Errors.Respond
+			// hook may return a replacement response while formatting the same
+			// error, which must not trigger the outer middleware's fallback.
+			state.rendered.Store(true)
 		}
 	}
 	return nil
@@ -93,7 +97,7 @@ func (h *HTTP) Handle(req *web.Request, next web.Next) (response *web.Response) 
 		}
 	}()
 	response = next(req)
-	if response != nil && response.Status >= 500 && state.rendered.Load() != response {
+	if response != nil && response.Status >= 500 && !state.rendered.Load() {
 		h.captureStatus(req, response.Status)
 	}
 	return response
