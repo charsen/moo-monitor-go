@@ -368,3 +368,20 @@ func TestLoggedErrorMessageCappedAfterMasking(t *testing.T) {
 		t.Fatal("real exception message was capped")
 	}
 }
+
+func TestNormalizeSourceFastPathMatchesLegacyRules(t *testing.T) {
+	cases := map[string]string{
+		"":                      "reportable",
+		"queue_failed":          "queue_failed",
+		"0":                     "reportable",
+		"--":                    "reportable",
+		" -HTTP!5xx- ":          "http_5xx",
+		"ABC déf":               "abc_d__f",
+		strings.Repeat("A", 70): strings.Repeat("a", 64),
+	}
+	for input, want := range cases {
+		if got := NormalizeSource(input); got != want {
+			t.Fatalf("NormalizeSource(%q) = %q, want %q", input, got, want)
+		}
+	}
+}

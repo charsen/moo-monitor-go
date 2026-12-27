@@ -4,7 +4,7 @@
 
 本包是独立headless SDK，负责错误/慢SQL采集、过滤脱敏、聚合缓冲、确认同步、运维、自检、迁移与MCP。Laravel Go适配在边界，命令与工作台消费同一公开能力；Monitor不导入Host或scaffold，Host可单独采用。PHP参考基线仍为moo-monitor-laravel `28d424e`，原始fixture及其源SHA不因后续实现而重写。
 
-当前模块使用 Go 1.27 和 Laravel Go `v0.3.0`，详见 [go.mod](../go.mod)。旧工具链的 race、Host 和浏览器实测保留在 [2026-11 全盘矩阵](../../go-moo-engine-skeleton/docs/plans/03-reviews/02-full-business-verification.md)和 [Go 1.26 固定快照](contracts/fixtures/release-reproducibility-final-go126.json)。这些证据对应当时的实现和工具链。当前接入见 [README](../README.md)。
+当前模块使用 Go 1.27 和 Laravel Go `v0.7.0`，详见 [go.mod](../go.mod)。旧工具链的 race、Host 和浏览器实测保留在 [2026-11 全盘矩阵](../../go-moo-engine-skeleton/docs/plans/03-reviews/02-full-business-verification.md)和 [Go 1.26 固定快照](contracts/fixtures/release-reproducibility-final-go126.json)。这些证据对应当时的实现和工具链。当前接入见 [README](../README.md)。
 
 本文件描述产品范围、当前契约与验证边界；剩余动作以[执行队列](execution-queue.md)和根 TODOS 为准。历史课程记录由 skeleton 保存，不作为当前待办或授权依据。
 

@@ -3,9 +3,11 @@ package records
 
 import (
 	"crypto/md5"
+	"encoding/hex"
 	"fmt"
 	"math"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -323,8 +325,17 @@ func (b *Builder) normalizeMessage(message string) string {
 // Hash is byte based; JSON, context, code and timestamps do not participate.
 // Inputs must carry a stable explicit class/file/line identity from the collector.
 func (b *Builder) Hash(exception Exception) string {
-	identity := fmt.Sprintf("%s|%s:%d|%s", exception.Class, b.relPath(exception.File), exception.Line, b.normalizeMessage(exception.Message))
-	return fmt.Sprintf("%x", md5.Sum([]byte(identity)))[:12]
+	var identity strings.Builder
+	identity.Grow(len(exception.Class) + len(exception.File) + len(exception.Message) + 24)
+	identity.WriteString(exception.Class)
+	identity.WriteByte('|')
+	identity.WriteString(b.relPath(exception.File))
+	identity.WriteByte(':')
+	identity.WriteString(strconv.Itoa(exception.Line))
+	identity.WriteByte('|')
+	identity.WriteString(b.normalizeMessage(exception.Message))
+	sum := md5.Sum([]byte(identity.String()))
+	return hex.EncodeToString(sum[:])[:12]
 }
 
 // SourceRank is the single priority authority shared with future dispatchers.
@@ -349,19 +360,32 @@ func SourceRank(source string) int {
 }
 
 func NormalizeSource(source string) string {
-	var normalized strings.Builder
-	for _, char := range []byte(source) {
-		if char >= 'A' && char <= 'Z' {
-			char += 'a' - 'A'
-		}
-		if (char >= 'a' && char <= 'z') || (char >= '0' && char <= '9') || char == '_' || char == '-' {
-			normalized.WriteByte(char)
-		} else {
-			normalized.WriteByte('_')
+	raw := source
+	simple := true
+	for i := 0; i < len(source); i++ {
+		char := source[i]
+		if !((char >= 'a' && char <= 'z') || (char >= '0' && char <= '9') || char == '_' || char == '-') {
+			simple = false
+			break
 		}
 	}
+	if !simple {
+		var normalized strings.Builder
+		normalized.Grow(len(source))
+		for i := 0; i < len(source); i++ {
+			char := source[i]
+			if char >= 'A' && char <= 'Z' {
+				char += 'a' - 'A'
+			}
+			if (char >= 'a' && char <= 'z') || (char >= '0' && char <= '9') || char == '_' || char == '-' {
+				normalized.WriteByte(char)
+			} else {
+				normalized.WriteByte('_')
+			}
+		}
+		raw = normalized.String()
+	}
 	// PHP's ?: treats the literal "0" as false before trimming.
-	raw := normalized.String()
 	if raw == "0" {
 		raw = "reportable"
 	}
@@ -411,29 +435,31 @@ func (b *Builder) runtimeMeta(source string, incoming, existing map[string]any) 
 	}
 	addSource(current)
 	addSource(source)
-	merged := make(map[string]any, len(existing)+len(incoming))
+	merged := make(map[string]any, len(existing)+len(incoming)+2)
 	for key, value := range existing {
 		merged[key] = value
 	}
 	for key, value := range incoming {
 		merged[key] = value
 	}
-	clean := make(map[string]any, len(merged))
 	for key, value := range merged {
 		if key == "source" || key == "sources" {
+			delete(merged, key)
 			continue
 		}
 		switch scalar := value.(type) {
 		case nil:
 			if b.masker.ShouldMaskKey(key) {
-				clean[key] = "***"
+				merged[key] = "***"
+			} else {
+				delete(merged, key)
 			}
 		case string:
 			if !utf8.ValidString(scalar) {
 				return nil, fmt.Errorf("metadata string must be valid UTF-8")
 			}
 			if b.masker.ShouldMaskKey(key) {
-				clean[key] = "***"
+				merged[key] = "***"
 				continue
 			}
 			scalar = b.doubleMask(scalar)
@@ -447,39 +473,43 @@ func (b *Builder) runtimeMeta(source string, incoming, existing map[string]any) 
 				count++
 			}
 			if scalar != "" {
-				clean[key] = scalar
+				merged[key] = scalar
+			} else {
+				delete(merged, key)
 			}
 		case int:
 			if b.masker.ShouldMaskKey(key) {
-				clean[key] = "***"
+				merged[key] = "***"
 			} else {
-				clean[key] = int64(scalar)
+				merged[key] = int64(scalar)
 			}
 		case bool, int64:
 			if b.masker.ShouldMaskKey(key) {
-				clean[key] = "***"
+				merged[key] = "***"
 			} else {
-				clean[key] = scalar
+				merged[key] = scalar
 			}
 		case float64:
 			if math.IsNaN(scalar) || math.IsInf(scalar, 0) {
 				return nil, fmt.Errorf("metadata float must be finite")
 			}
 			if b.masker.ShouldMaskKey(key) {
-				clean[key] = "***"
+				merged[key] = "***"
 			} else {
-				clean[key] = scalar
+				merged[key] = scalar
 			}
 			// Nested metadata is ignored by the source. It does not become payload.
+		default:
+			delete(merged, key)
 		}
 	}
 	if current != "" && SourceRank(source) < SourceRank(current) {
-		clean["source"] = current
+		merged["source"] = current
 	} else {
-		clean["source"] = source
+		merged["source"] = source
 	}
-	clean["sources"] = sources
-	return clean, nil
+	merged["sources"] = sources
+	return merged, nil
 }
 
 // TagMetadata reuses runtime sanitization without refreshing occurrence fields or counters.

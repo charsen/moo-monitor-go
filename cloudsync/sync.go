@@ -223,42 +223,52 @@ func matches[R any](value Confirmed, snapshot buffer.VersionedSnapshot[R]) bool 
 
 // A timestamp group with any hole blocks that group; fingerprints, never time alone, select sends.
 func safeCursor[R any](previous string, snapshots []buffer.VersionedSnapshot[R], confirmed map[string]Confirmed) string {
-	ordered := append([]buffer.VersionedSnapshot[R]{}, snapshots...)
+	type cursorSnapshot struct {
+		index int
+		at    time.Time
+	}
+	ordered := make([]cursorSnapshot, len(snapshots))
+	for i, snapshot := range snapshots {
+		at, _ := time.Parse(time.RFC3339Nano, snapshot.Timestamp)
+		ordered[i] = cursorSnapshot{index: i, at: at}
+	}
 	sort.Slice(ordered, func(i, j int) bool {
-		left, _ := time.Parse(time.RFC3339Nano, ordered[i].Timestamp)
-		right, _ := time.Parse(time.RFC3339Nano, ordered[j].Timestamp)
-		return left.Before(right)
+		return ordered[i].at.Before(ordered[j].at)
 	})
 	candidate := previous
+	candidateAt, _ := time.Parse(time.RFC3339Nano, candidate)
 	for start := 0; start < len(ordered); {
-		timestamp, _ := time.Parse(time.RFC3339Nano, ordered[start].Timestamp)
+		timestamp := ordered[start].at
 		end := start
 		complete := true
 		for end < len(ordered) {
-			next, _ := time.Parse(time.RFC3339Nano, ordered[end].Timestamp)
+			next := ordered[end].at
 			if !timestamp.Equal(next) {
 				break
 			}
-			if !matches(confirmed[ordered[end].Hash], ordered[end]) {
+			snapshot := snapshots[ordered[end].index]
+			if !matches(confirmed[snapshot.Hash], snapshot) {
 				complete = false
 			}
 			end++
 		}
 		if !complete {
-			prior, _ := time.Parse(time.RFC3339Nano, candidate)
-			if candidate != "" && !prior.Before(timestamp) {
+			if candidate != "" && !candidateAt.Before(timestamp) {
 				candidate = ""
+				candidateAt = time.Time{}
 				for _, earlier := range ordered[:start] {
-					if matches(confirmed[earlier.Hash], earlier) {
-						candidate = earlier.Timestamp
+					snapshot := snapshots[earlier.index]
+					if matches(confirmed[snapshot.Hash], snapshot) {
+						candidate = snapshot.Timestamp
+						candidateAt = earlier.at
 					}
 				}
 			}
 			return candidate
 		}
-		old, _ := time.Parse(time.RFC3339Nano, candidate)
-		if candidate == "" || timestamp.After(old) {
-			candidate = ordered[start].Timestamp
+		if candidate == "" || timestamp.After(candidateAt) {
+			candidate = snapshots[ordered[start].index].Timestamp
+			candidateAt = timestamp
 		}
 		start = end
 	}

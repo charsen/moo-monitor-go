@@ -15,20 +15,24 @@ func validWireString(value string) bool { return utf8.ValidString(value) }
 
 // Validate explicit Record fields before encoding/json could substitute invalid UTF-8.
 func validateRecordWire(record records.Record) error {
-	texts := []string{record.Hash, record.FirstSeen, record.LastSeen, record.Daily.Date, record.Status, record.Exception.Class, record.Exception.Code, record.Exception.Message, record.Exception.File, record.Request.Method, record.Context.Env, record.Context.Project, record.Context.Go, record.Context.LaravelGo, record.Context.OccurredAt, record.Trace.Full, record.Snippet.File, record.Snippet.Language, record.Snippet.Code}
-	for _, pointer := range []*string{record.ResolvedAt, record.ResolvedBy, record.ResolvedNote, record.Request.URL, record.Request.IP, record.Request.UserID, record.Request.UserName, record.Request.Guard} {
-		if pointer != nil {
-			texts = append(texts, *pointer)
+	texts := [...]string{record.Hash, record.FirstSeen, record.LastSeen, record.Daily.Date, record.Status, record.Exception.Class, record.Exception.Code, record.Exception.Message, record.Exception.File, record.Request.Method, record.Context.Env, record.Context.Project, record.Context.Go, record.Context.LaravelGo, record.Context.OccurredAt, record.Trace.Full, record.Snippet.File, record.Snippet.Language, record.Snippet.Code}
+	for _, text := range texts {
+		if !validWireString(text) {
+			return ErrWire
+		}
+	}
+	for _, pointer := range [...]*string{record.ResolvedAt, record.ResolvedBy, record.ResolvedNote, record.Request.URL, record.Request.IP, record.Request.UserID, record.Request.UserName, record.Request.Guard} {
+		if pointer != nil && !validWireString(*pointer) {
+			return ErrWire
 		}
 	}
 	for _, previous := range record.Exception.Previous {
-		texts = append(texts, previous.Class, previous.Message, previous.File)
+		if !validWireString(previous.Class) || !validWireString(previous.Message) || !validWireString(previous.File) {
+			return ErrWire
+		}
 	}
 	for _, frame := range record.Trace.Frames {
-		texts = append(texts, frame.File, frame.Function)
-	}
-	for _, text := range texts {
-		if !validWireString(text) {
+		if !validWireString(frame.File) || !validWireString(frame.Function) {
 			return ErrWire
 		}
 	}
@@ -70,7 +74,7 @@ func validateWireValue(value any, depth int) error {
 		}
 		return nil
 	case mask.OrderedObject:
-		seen := map[string]bool{}
+		seen := make(map[string]bool, len(item))
 		for _, entry := range item {
 			if !validWireString(entry.Key) || seen[entry.Key] {
 				return ErrWire

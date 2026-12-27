@@ -558,3 +558,25 @@ func TestSyncBatchSizeBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestSafeCursorOrdersTimestampsAndBlocksHoles(t *testing.T) {
+	snapshots := []buffer.VersionedSnapshot[records.Record]{
+		{Hash: "h1", Bucket: "open", Timestamp: "2026-12-01T10:00:00Z", Digest: "d1"},
+		{Hash: "h2", Bucket: "open", Timestamp: "2026-12-01T10:00:01Z", Digest: "d2"},
+		{Hash: "h3", Bucket: "open", Timestamp: "2026-12-01T10:00:00Z", Digest: "d3"},
+	}
+	confirmed := map[string]Confirmed{}
+	for _, snapshot := range snapshots {
+		confirmed[snapshot.Hash] = Confirmed{Digest: snapshot.Digest, Timestamp: snapshot.Timestamp, Bucket: snapshot.Bucket}
+	}
+	if got := safeCursor("", snapshots, confirmed); got != "2026-12-01T10:00:01Z" {
+		t.Fatalf("complete cursor = %q", got)
+	}
+	delete(confirmed, "h3")
+	if got := safeCursor("2026-12-01T10:00:00Z", snapshots, confirmed); got != "" {
+		t.Fatalf("regressed cursor = %q", got)
+	}
+	if got := safeCursor("2026-11-30T10:00:00Z", snapshots, confirmed); got != "2026-11-30T10:00:00Z" {
+		t.Fatalf("earlier safe cursor = %q", got)
+	}
+}

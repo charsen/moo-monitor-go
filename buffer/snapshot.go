@@ -72,7 +72,7 @@ func (b *store[R, S, V]) Snapshot(ctx context.Context) ([]VersionedSnapshot[R], 
 }
 
 func (b *store[R, S, V]) snapshotLocked() ([]VersionedSnapshot[R], error) {
-	snapshots := []VersionedSnapshot[R]{}
+	order := snapshotOrder[R]{}
 	seen := map[string]bool{}
 	for _, bucket := range []string{"open", "resolved"} {
 		hashes, err := b.entries(bucket)
@@ -95,40 +95,54 @@ func (b *store[R, S, V]) snapshotLocked() ([]VersionedSnapshot[R], error) {
 			if err != nil {
 				return nil, err
 			}
-			timestamp, err := stateTimestamp(b.builder.State(*record))
+			state := b.builder.State(*record)
+			timestamp, at, err := stateTimestamp(state)
 			if err != nil {
 				return nil, err
 			}
-			state := b.builder.State(*record)
 			state.Status = bucket
 			b.builder.Apply(record, state)
-			snapshots = append(snapshots, VersionedSnapshot[R]{Hash: hash, Bucket: bucket, Timestamp: timestamp, Digest: contentDigest(data), Record: *record})
+			order.values = append(order.values, VersionedSnapshot[R]{Hash: hash, Bucket: bucket, Timestamp: timestamp, Digest: contentDigest(data), Record: *record})
+			order.times = append(order.times, at)
 		}
 	}
-	sort.Slice(snapshots, func(i, j int) bool {
-		left, _ := time.Parse(time.RFC3339Nano, snapshots[i].Timestamp)
-		right, _ := time.Parse(time.RFC3339Nano, snapshots[j].Timestamp)
-		if left.Equal(right) {
-			return snapshots[i].Hash < snapshots[j].Hash
-		}
-		return left.Before(right)
-	})
-	return snapshots, nil
+	sort.Sort(order)
+	return order.values, nil
 }
 
-func stateTimestamp(record lifecycle) (string, error) {
+// snapshotOrder sorts by already parsed timestamps so large snapshots parse
+// each RFC3339 value once rather than on every sort comparison.
+type snapshotOrder[R any] struct {
+	values []VersionedSnapshot[R]
+	times  []time.Time
+}
+
+func (o snapshotOrder[R]) Len() int { return len(o.values) }
+func (o snapshotOrder[R]) Less(i, j int) bool {
+	if o.times[i].Equal(o.times[j]) {
+		return o.values[i].Hash < o.values[j].Hash
+	}
+	return o.times[i].Before(o.times[j])
+}
+func (o snapshotOrder[R]) Swap(i, j int) {
+	o.values[i], o.values[j] = o.values[j], o.values[i]
+	o.times[i], o.times[j] = o.times[j], o.times[i]
+}
+
+func stateTimestamp(record lifecycle) (string, time.Time, error) {
 	timestamp := record.LastSeen
 	if value, exists := record.Meta["updated_at"]; exists && value != nil {
 		text, ok := value.(string)
 		if !ok {
-			return "", errors.New("invalid snapshot timestamp type")
+			return "", time.Time{}, errors.New("invalid snapshot timestamp type")
 		}
 		timestamp = text
 	}
-	if _, err := time.Parse(time.RFC3339Nano, timestamp); err != nil {
-		return "", errors.New("invalid snapshot timestamp")
+	parsed, err := time.Parse(time.RFC3339Nano, timestamp)
+	if err != nil {
+		return "", time.Time{}, errors.New("invalid snapshot timestamp")
 	}
-	return timestamp, nil
+	return timestamp, parsed, nil
 }
 func contentDigest(data []byte) string {
 	value := sha256.Sum256(data)
@@ -189,7 +203,7 @@ func (b *store[R, S, V]) compareLocked(snapshot VersionedSnapshot[R], decision D
 	if err != nil {
 		return false, err
 	}
-	timestamp, err := stateTimestamp(b.builder.State(*record))
+	timestamp, _, err := stateTimestamp(b.builder.State(*record))
 	if err != nil {
 		return false, err
 	}

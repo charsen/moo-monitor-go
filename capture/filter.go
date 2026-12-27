@@ -15,6 +15,9 @@ func (c *Collector) shouldSkip(event error, options Options) bool {
 	if cli && c.filter.SkipCLIExperiment && options.CLIExperiment {
 		return true
 	}
+	if event == nil {
+		return false
+	}
 	// errors.Join may branch into multiple children. Scan all reachable causes
 	// within a bounded budget before deciding so the result cannot depend on join
 	// order: any 5xx wins capture, and only a chain without 5xx may be skipped.
