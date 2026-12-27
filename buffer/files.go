@@ -77,43 +77,58 @@ func (b *store[R, S, V]) prepareFiles() error {
 	return b.syncDirectory(".")
 }
 
-func (b *store[R, S, V]) safe(name string, missing bool) error {
+// inspect validates every component of one cleaned relative path and
+// returns the final entry, avoiding a second Lstat when callers need it.
+func (b *store[R, S, V]) inspect(name string, missing bool) (os.FileInfo, error) {
 	if name == "" || path.IsAbs(name) || path.Clean(name) != name || name == ".." || strings.HasPrefix(name, "../") {
-		return errors.New("invalid buffer relative path")
+		return nil, errors.New("invalid buffer relative path")
 	}
-	components := strings.Split(name, "/")
-	for index := range components {
-		current := strings.Join(components[:index+1], "/")
+	for start := 0; ; {
+		end := len(name)
+		last := true
+		if slash := strings.IndexByte(name[start:], '/'); slash >= 0 {
+			end = start + slash
+			last = false
+		}
+		current := name[:end]
 		info, err := b.root.Lstat(current)
-		if errors.Is(err, os.ErrNotExist) && missing && index == len(components)-1 {
-			return nil
+		if errors.Is(err, os.ErrNotExist) && missing && last {
+			return nil, nil
 		}
 		if err != nil {
-			return errors.New("cannot inspect buffer path")
+			return nil, errors.New("cannot inspect buffer path")
 		}
 		if info.Mode()&os.ModeSymlink != 0 || info.Mode().Perm()&0077 != 0 {
-			return errors.New("unsafe buffer link or permissions")
+			return nil, errors.New("unsafe buffer link or permissions")
 		}
-		if index < len(components)-1 {
+		if !last {
 			if !info.IsDir() {
-				return errors.New("buffer parent is not a directory")
+				return nil, errors.New("buffer parent is not a directory")
 			}
-		} else if !info.Mode().IsRegular() && !info.IsDir() {
-			return errors.New("buffer entry is not a regular file or directory")
+			start = end + 1
+			continue
 		}
+		if !info.Mode().IsRegular() && !info.IsDir() {
+			return nil, errors.New("buffer entry is not a regular file or directory")
+		}
+		return info, nil
 	}
-	return nil
+}
+
+func (b *store[R, S, V]) safe(name string, missing bool) error {
+	_, err := b.inspect(name, missing)
+	return err
 }
 
 func (b *store[R, S, V]) read(name string) ([]byte, bool, error) {
-	if err := b.safe(name, true); err != nil {
+	info, err := b.inspect(name, true)
+	if err != nil {
 		return nil, false, err
 	}
-	info, err := b.root.Lstat(name)
-	if errors.Is(err, os.ErrNotExist) {
+	if info == nil {
 		return nil, false, nil
 	}
-	if err != nil || !info.Mode().IsRegular() {
+	if !info.Mode().IsRegular() {
 		return nil, false, errors.New("cannot read buffer regular file")
 	}
 	if info.Size() > maxRecordFileBytes {

@@ -201,3 +201,22 @@ func TestConfirmResolvedFailure(t *testing.T) {
 		t.Fatal("confirm retry", err)
 	}
 }
+
+func TestBufferReadMissingAndUnsafePaths(t *testing.T) {
+	b := openBuffer(t, privateTemp(t), "", 0, 10)
+	if data, exists, err := b.read("open/missing.yaml"); err != nil || exists || data != nil {
+		t.Fatalf("missing file = %v/%t/%v", data, exists, err)
+	}
+	if _, _, err := b.read("missing/file.yaml"); err == nil {
+		t.Fatal("missing parent accepted")
+	}
+	if err := os.WriteFile(filepath.Join(b.path, "overflow", "target.yaml"), []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../overflow/target.yaml", filepath.Join(b.path, "open", "link.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := b.read("open/link.yaml"); err == nil {
+		t.Fatal("symlink read accepted")
+	}
+}
