@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.10 - 2026-12-28
 
 - 升级 Laravel Go 到 `v0.7.0`。
 - Host 通过 `Errors.Respond` 返回替换后的错误响应时，已由日志捕获的框架 5xx 不再在 HTTP 中间件重复记录。
